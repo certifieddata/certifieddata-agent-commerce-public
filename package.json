@@ -2,7 +2,7 @@
   "name": "certifieddata-agent-commerce-public",
   "version": "0.1.0",
   "private": true,
-  "description": "CertifiedData Agent Commerce — public SDK, contract, and tooling",
+  "description": "CertifiedData Agent Commerce \u2014 public SDK, contract, and tooling",
   "engines": {
     "node": ">=18",
     "pnpm": ">=9"
@@ -28,5 +28,27 @@
     "turbo": "^1.13.0",
     "typescript": "^5.4.0"
   },
-  "preinstall": "npx only-allow pnpm"
+  "preinstall": "npx only-allow pnpm",
+  "pnpm": {
+    "overrides": {
+      "body-parser@>=1.0.0 <1.20.9": "^1.20.9",
+      "brace-expansion@>=1.0.0 <1.1.20": "^1.1.20",
+      "brace-expansion@>=2.0.0 <2.1.6": "^2.1.6",
+      "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
+      "dompurify@>=3.0.0 <3.5.0": "^3.5.0",
+      "fast-uri@>=3.0.0 <3.1.7": "^3.1.7",
+      "fast-xml-builder@>=1.0.0 <1.1.7": "^1.1.7",
+      "form-data@>=4.0.0 <4.0.6": "^4.0.6",
+      "handlebars@>=4.0.0 <4.7.10": "^4.7.10",
+      "js-yaml@>=3.0.0 <3.15.2": "^3.15.2",
+      "js-yaml@>=4.0.0 <4.3.2": "^4.3.2",
+      "nanoid@>=3.0.0 <3.3.18": "^3.3.18",
+      "postcss@>=8.0.0 <8.5.18": "^8.5.18",
+      "protobufjs@>=7.0.0 <7.6.1": "^7.6.1",
+      "proxy-addr@>=2.0.0 <2.0.8": "^2.0.8",
+      "source-map-js@>=1.0.0 <1.2.2": "^1.2.2",
+      "undici@>=6.0.0 <6.29.1": "^6.29.1",
+      "ws@>=7.0.0 <7.5.14": "^7.5.14"
+    }
+  }
 }
