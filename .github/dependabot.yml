@@ -1,0 +1,82 @@
+# Dependabot: grouped, small PR queue (quiet by design).
+#  - security updates are bundled into ONE grouped PR per ecosystem/directory
+#    instead of one PR per advisory. Security updates are NOT affected by
+#    open-pull-requests-limit and keep flowing as soon as an advisory lands.
+#  - routine version-update PRs are OFF (open-pull-requests-limit: 0) to cut PR/email
+#    noise and Actions minutes; groups are pre-defined (minor+patch vs major) so they
+#    can be re-enabled by raising the limit (e.g. to 5).
+#  - schedule: monthly (repo inactive >90 days); GitHub Actions monthly.
+version: 2
+updates:
+- package-ecosystem: npm
+  directory: /
+  schedule:
+    interval: monthly
+    timezone: America/Denver
+  open-pull-requests-limit: 0
+  commit-message:
+    prefix: chore
+    include: scope
+  groups:
+    npm-minor-and-patch:
+      applies-to: version-updates
+      patterns:
+      - '*'
+      update-types:
+      - minor
+      - patch
+    npm-major:
+      applies-to: version-updates
+      patterns:
+      - '*'
+      update-types:
+      - major
+    npm-security:
+      applies-to: security-updates
+      patterns:
+      - '*'
+- package-ecosystem: pip
+  directory: /packages/python-sdk
+  schedule:
+    interval: monthly
+    timezone: America/Denver
+  open-pull-requests-limit: 0
+  commit-message:
+    prefix: chore
+    include: scope
+  groups:
+    pip-minor-and-patch:
+      applies-to: version-updates
+      patterns:
+      - '*'
+      update-types:
+      - minor
+      - patch
+    pip-major:
+      applies-to: version-updates
+      patterns:
+      - '*'
+      update-types:
+      - major
+    pip-security:
+      applies-to: security-updates
+      patterns:
+      - '*'
+- package-ecosystem: github-actions
+  directory: /
+  schedule:
+    interval: monthly
+    timezone: America/Denver
+  open-pull-requests-limit: 0
+  commit-message:
+    prefix: ci
+    include: scope
+  groups:
+    github-actions:
+      applies-to: version-updates
+      patterns:
+      - '*'
+    github-actions-security:
+      applies-to: security-updates
+      patterns:
+      - '*'
