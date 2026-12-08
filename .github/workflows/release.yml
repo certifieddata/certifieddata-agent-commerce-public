@@ -37,7 +37,21 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # changesets/action publishes every unpublished package when the
+      # directory exists but no changeset files are pending. Skip that path
+      # so a push with nothing to release stays green. Real changesets still
+      # open a version PR or publish, exactly as before.
+      - name: Check for pending changesets
+        id: changesets
+        run: |
+          count=$(find .changeset -name '*.md' ! -name 'README.md' | wc -l | tr -d ' ')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" = "0" ]; then
+            echo "No pending changesets. Skipping release."
+          fi
+
       - name: Create Release PR or Publish
+        if: steps.changesets.outputs.count != '0'
         uses: changesets/action@v1
         with:
           publish: pnpm changeset publish

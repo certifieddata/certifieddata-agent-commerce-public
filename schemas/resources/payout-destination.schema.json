@@ -60,5 +60,52 @@
       "created_at": "2026-04-06T18:34:21Z",
       "updated_at": "2026-04-06T18:34:21Z"
     }
-  ]
+  ],
+  "$defs": {
+    "CreatePayoutDestinationParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Request body for POST /v1/payees/{payee_id}/payout-destinations. Verification status and version are server-managed.",
+      "properties": {
+        "rail_type": {
+          "type": "string",
+          "enum": [
+            "stripe",
+            "usdc_base",
+            "usdc_ethereum",
+            "eth_ethereum"
+          ]
+        },
+        "is_default": {
+          "type": "boolean",
+          "description": "Whether this is the default payout destination for the payee. Only one destination can be default at a time."
+        },
+        "processor_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Public processor reference (e.g. Stripe Connect account ID acct_1Q...). Never contains secret material.",
+          "maxLength": 128
+        },
+        "metadata": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^(cdp:|partner:|ext:).{1,60}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      },
+      "required": [
+        "rail_type"
+      ]
+    }
+  }
 }

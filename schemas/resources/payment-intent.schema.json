@@ -59,5 +59,72 @@
       "updated_at": "2026-04-06T18:39:00Z",
       "livemode": false
     }
-  ]
+  ],
+  "$defs": {
+    "CreatePaymentIntentParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Request body for POST /v1/payment-intents. Status and the captured transaction id are server-managed.",
+      "properties": {
+        "customer_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^cus_"
+        },
+        "payee_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^py_"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Amount in minor units."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "rail": {
+          "type": "string",
+          "enum": [
+            "stripe",
+            "usdc_base",
+            "usdc_ethereum",
+            "eth_ethereum"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "metadata": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^(cdp:|partner:|ext:).{1,60}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      },
+      "required": [
+        "amount",
+        "currency",
+        "rail"
+      ]
+    }
+  }
 }

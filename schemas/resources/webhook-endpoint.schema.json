@@ -37,5 +37,46 @@
     "updated_at": { "type": "string", "format": "date-time" },
     "livemode": { "type": "boolean" }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "CreateWebhookEndpointParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Request body for POST /v1/webhook-endpoints. The signing secret is returned by the server and is not accepted on create.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "The HTTPS URL where CDP will deliver events."
+        },
+        "enabled_events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of event types to deliver. Use ['*'] for all events.",
+          "examples": [
+            [
+              "transaction.captured",
+              "settlement.succeeded"
+            ],
+            [
+              "*"
+            ]
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "url",
+        "enabled_events"
+      ]
+    }
+  }
 }
