@@ -29,9 +29,16 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
+
+      # Trusted publishing (OIDC) needs npm >= 11.5.1 on Node >= 22.14.
+      # pnpm publish (used by changeset publish) hands the upload to this npm.
+      - name: Upgrade npm
+        run: |
+          npm install -g npm@latest
+          npm --version
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -54,7 +61,7 @@ jobs:
 
       - name: Create Release PR or Publish
         if: github.event_name == 'push' && steps.changesets.outputs.count != '0'
-        uses: changesets/action@v1
+        uses: changesets/action@v1.9.0
         with:
           publish: pnpm changeset publish
           version: pnpm changeset version
@@ -62,4 +69,7 @@ jobs:
           title: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # npm trusted publishing (OIDC): no npm token. Trusted publisher on
+          # npmjs.com: repo certifieddata/certifieddata-agent-commerce-public,
+          # workflow release.yml, no environment.
+          NPM_CONFIG_PROVENANCE: "true"
