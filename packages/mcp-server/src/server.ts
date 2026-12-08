@@ -55,7 +55,7 @@ export function createServer(cfg: ServerConfig, fetchImpl: typeof fetch = fetch)
   async function cdpFetch(path: string, options: { method?: string; body?: unknown } = {}): Promise<unknown> {
     if (!API_KEY) {
       throw new Error(
-        "CERTIFIEDDATA_API_KEY is not set. Create a key at https://certifieddata.io/dashboard/api-keys " +
+        "CERTIFIEDDATA_API_KEY is not set. Create a key at https://certifieddata.io/dashboard/cdp/api-keys " +
         "(cdp_test_ for sandbox, cdp_live_ for live) and add it to this server's env block."
       );
     }

@@ -12,7 +12,7 @@ Docs: <https://certifieddata.io/agents/mcp>
 npx -y @certifieddata/mcp-server
 ```
 
-Set `CERTIFIEDDATA_API_KEY` to your key. Create one in the CertifiedData dashboard: `cdp_test_...` for sandbox, `cdp_live_...` for live.
+Set `CERTIFIEDDATA_API_KEY` to your key. Create one at <https://certifieddata.io/dashboard/cdp/api-keys>: `cdp_test_...` for sandbox, `cdp_live_...` for live.
 
 Without a key, only the public tools work: `verify_certificate`, `verify_receipt` and `browse_marketplace`.
 
