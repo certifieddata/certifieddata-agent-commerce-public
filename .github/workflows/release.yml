@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 concurrency:
   group: release-${{ github.ref }}
@@ -51,7 +53,7 @@ jobs:
           fi
 
       - name: Create Release PR or Publish
-        if: steps.changesets.outputs.count != '0'
+        if: github.event_name == 'push' && steps.changesets.outputs.count != '0'
         uses: changesets/action@v1
         with:
           publish: pnpm changeset publish
