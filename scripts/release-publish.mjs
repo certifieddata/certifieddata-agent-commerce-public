@@ -50,8 +50,13 @@ if (check) {
 
 for (const p of pending) {
   console.log(`Publishing ${p.name}@${p.version}`);
-  // pnpm publish rewrites workspace: ranges and hands the upload to npm (OIDC + provenance).
-  execFileSync("pnpm", ["publish", "--access", "public", "--no-git-checks"], { cwd: p.dir, stdio: "inherit" });
+  // Publish with npm directly: npm >= 11.5.1 does trusted publishing (OIDC) and
+  // provenance. (pnpm publish forwards --no-git-checks to npm 11, which rejects it.)
+  const raw = readFileSync(join(p.dir, "package.json"), "utf8");
+  if (raw.includes('"workspace:')) {
+    throw new Error(`${p.name} has workspace: dependency ranges; npm publish cannot rewrite them.`);
+  }
+  execFileSync("npm", ["publish", "--access", "public", "--provenance"], { cwd: p.dir, stdio: "inherit" });
   const tag = `${p.name}@${p.version}`;
   try {
     execFileSync("git", ["tag", tag], { cwd: root, stdio: "inherit" });
