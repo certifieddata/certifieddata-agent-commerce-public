@@ -51,5 +51,55 @@
       "updated_at": "2026-04-06T18:53:15Z",
       "livemode": false
     }
-  ]
+  ],
+  "$defs": {
+    "CreateRefundParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Request body for POST /v1/refunds. Currency is taken from the transaction. Status is server-managed.",
+      "properties": {
+        "transaction_id": {
+          "type": "string",
+          "pattern": "^tx_"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Refund amount in minor units. Must be > 0 and <= original transaction amount."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "duplicate",
+            "fraudulent",
+            "customer_request",
+            "partial_adjustment",
+            null
+          ],
+          "description": "Reason for the refund."
+        },
+        "metadata": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^(cdp:|partner:|ext:).{1,60}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      },
+      "required": [
+        "transaction_id",
+        "amount"
+      ]
+    }
+  }
 }

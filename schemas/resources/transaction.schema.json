@@ -37,7 +37,7 @@
     },
     "description": { "type": ["string", "null"], "maxLength": 500 },
     "provenance": {
-      "$ref": "https://certifieddata.io/schemas/resources/provenance-link-set/v1",
+      "$ref": "provenance-link-set.schema.json",
       "description": "Provenance links. Mutable until status = captured; immutable thereafter."
     },
     "receipt": {
@@ -98,5 +98,74 @@
       "updated_at": "2026-04-06T18:42:11Z",
       "livemode": false
     }
-  ]
+  ],
+  "$defs": {
+    "CreateTransactionParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Request body for POST /v1/transactions. Id, status, receipt, and timestamps are server-managed.",
+      "properties": {
+        "payment_intent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^pi_"
+        },
+        "payee_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^py_"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Amount in minor units. Immutable after creation."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "Immutable after creation."
+        },
+        "rail": {
+          "type": "string",
+          "enum": [
+            "stripe",
+            "usdc_base",
+            "usdc_ethereum",
+            "eth_ethereum"
+          ],
+          "description": "Immutable after creation."
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "metadata": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^(cdp:|partner:|ext:).{1,60}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      },
+      "required": [
+        "amount",
+        "currency",
+        "rail"
+      ]
+    }
+  }
 }

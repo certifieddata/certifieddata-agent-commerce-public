@@ -67,9 +67,8 @@ paths:
           application/json:
             schema:
               $ref: "../schemas/resources/payee.schema.json#/$defs/CreatePayeeParams"
-            examples:
-              company:
-                $ref: "../examples/json/payee.create.request.json"
+            example:
+              $ref: "../examples/json/payee.create.request.json"
       responses:
         "201":
           description: Payee created
@@ -77,9 +76,8 @@ paths:
             application/json:
               schema:
                 $ref: "../schemas/resources/payee.schema.json"
-              examples:
-                company:
-                  $ref: "../examples/json/payee.create.response.json"
+              example:
+                $ref: "../examples/json/payee.create.response.json"
         "400":
           $ref: "#/components/responses/ValidationError"
         "401":
@@ -178,9 +176,8 @@ paths:
           application/json:
             schema:
               $ref: "../schemas/resources/payee-alias.schema.json#/$defs/CreatePayeeAliasParams"
-            examples:
-              basic:
-                $ref: "../examples/json/payee-alias.create.request.json"
+            example:
+              $ref: "../examples/json/payee-alias.create.request.json"
       responses:
         "201":
           description: Alias created
@@ -236,9 +233,8 @@ paths:
           application/json:
             schema:
               $ref: "../schemas/resources/payout-destination.schema.json#/$defs/CreatePayoutDestinationParams"
-            examples:
-              stripe:
-                $ref: "../examples/json/payout-destination.create.request.json"
+            example:
+              $ref: "../examples/json/payout-destination.create.request.json"
       responses:
         "201":
           description: Payout destination created
@@ -298,9 +294,8 @@ paths:
           application/json:
             schema:
               $ref: "../schemas/resources/payment-intent.schema.json#/$defs/CreatePaymentIntentParams"
-            examples:
-              basic:
-                $ref: "../examples/json/payment-intent.create.request.json"
+            example:
+              $ref: "../examples/json/payment-intent.create.request.json"
       responses:
         "201":
           description: Payment intent created
@@ -423,9 +418,8 @@ paths:
           application/json:
             schema:
               $ref: "../schemas/resources/transaction.schema.json#/$defs/CreateTransactionParams"
-            examples:
-              basic:
-                $ref: "../examples/json/transaction.create.request.json"
+            example:
+              $ref: "../examples/json/transaction.create.request.json"
       responses:
         "201":
           description: Transaction created
@@ -433,9 +427,8 @@ paths:
             application/json:
               schema:
                 $ref: "../schemas/resources/transaction.schema.json"
-              examples:
-                basic:
-                  $ref: "../examples/json/transaction.create.response.json"
+              example:
+                $ref: "../examples/json/transaction.create.response.json"
         "400":
           $ref: "#/components/responses/ValidationError"
         "401":
@@ -474,9 +467,8 @@ paths:
             application/json:
               schema:
                 $ref: "../schemas/resources/transaction.schema.json"
-              examples:
-                withProvenance:
-                  $ref: "../examples/json/transaction.with-full-provenance.response.json"
+              example:
+                $ref: "../examples/json/transaction.with-full-provenance.response.json"
         "404":
           $ref: "#/components/responses/NotFoundError"
 
@@ -504,9 +496,8 @@ paths:
           application/json:
             schema:
               $ref: "../schemas/resources/provenance-link-set.schema.json"
-            examples:
-              withLinks:
-                $ref: "../examples/json/transaction.attach-links.request.json"
+            example:
+              $ref: "../examples/json/transaction.attach-links.request.json"
       responses:
         "200":
           description: Transaction with provenance attached
@@ -595,9 +586,8 @@ paths:
           application/json:
             schema:
               $ref: "../schemas/resources/settlement.schema.json#/$defs/CreateSettlementParams"
-            examples:
-              basic:
-                $ref: "../examples/json/settlement.create.request.json"
+            example:
+              $ref: "../examples/json/settlement.create.request.json"
       responses:
         "201":
           description: Settlement created
@@ -803,9 +793,8 @@ paths:
             application/json:
               schema:
                 $ref: "../schemas/resources/event.schema.json"
-              examples:
-                transactionCaptured:
-                  $ref: "../examples/json/event.transaction.captured.json"
+              example:
+                $ref: "../examples/json/event.transaction.captured.json"
         "404":
           $ref: "#/components/responses/NotFoundError"
 
@@ -1011,6 +1000,12 @@ paths:
           content:
             application/json:
               schema:
+                type: object
+                description: |
+                  Capabilities manifest for the current environment.
+                  Canonical document: `schemas/capabilities/capabilities.json`.
+                additionalProperties: true
+              example:
                 $ref: "../schemas/capabilities/capabilities.json"
 
   /v1/version:

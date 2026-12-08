@@ -40,5 +40,28 @@
       "external_ref": "vendor_789",
       "created_at": "2026-04-06T18:32:09Z"
     }
-  ]
+  ],
+  "$defs": {
+    "CreatePayeeAliasParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Request body for POST /v1/payees/{payee_id}/aliases.",
+      "properties": {
+        "external_system": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Identifier for the external system (e.g. partner_portal, erp_system)."
+        },
+        "external_ref": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "The reference in the external system. Combined with external_system, must be unique per account."
+        }
+      },
+      "required": [
+        "external_system",
+        "external_ref"
+      ]
+    }
+  }
 }

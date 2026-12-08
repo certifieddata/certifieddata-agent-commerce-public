@@ -30,7 +30,7 @@
       "description": "Transactions being settled. Must all be in succeeded status."
     },
     "provenance": {
-      "$ref": "https://certifieddata.io/schemas/resources/provenance-link-set/v1",
+      "$ref": "provenance-link-set.schema.json",
       "description": "Optional provenance links for this settlement batch."
     },
     "metadata": {
@@ -63,5 +63,63 @@
       "updated_at": "2026-04-06T18:47:00Z",
       "livemode": false
     }
-  ]
+  ],
+  "$defs": {
+    "CreateSettlementParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Request body for POST /v1/settlements. Status and timestamps are server-managed.",
+      "properties": {
+        "payee_id": {
+          "type": "string",
+          "pattern": "^py_"
+        },
+        "destination_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^pydst_",
+          "description": "The payout destination to use. If null, the payee's default destination is used."
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total settlement amount in minor units."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "transaction_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^tx_"
+          },
+          "description": "Transactions being settled. Must all be in succeeded status."
+        },
+        "metadata": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^(cdp:|partner:|ext:).{1,60}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      },
+      "required": [
+        "payee_id",
+        "amount",
+        "currency",
+        "transaction_ids"
+      ]
+    }
+  }
 }
