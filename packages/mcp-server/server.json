@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.certifieddata/mcp-server",
+  "title": "CertifiedData",
+  "description": "Verify CertifiedData certificates and receipts, certify manifests, and run policy-gated purchases.",
+  "repository": {
+    "url": "https://github.com/certifieddata/certifieddata-agent-commerce-public",
+    "source": "github",
+    "subfolder": "packages/mcp-server"
+  },
+  "websiteUrl": "https://certifieddata.io/agents/mcp",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@certifieddata/mcp-server",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "CERTIFIEDDATA_API_KEY",
+          "description": "Your CertifiedData API key (cdp_test_... for sandbox, cdp_live_... for live). Optional: without it only the public verify and browse tools work.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "CERTIFIEDDATA_BASE_URL",
+          "description": "API base URL. Defaults to https://certifieddata.io.",
+          "isRequired": false,
+          "default": "https://certifieddata.io",
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

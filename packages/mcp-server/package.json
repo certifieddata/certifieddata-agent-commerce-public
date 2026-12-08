@@ -1,0 +1,66 @@
+{
+  "name": "@certifieddata/mcp-server",
+  "version": "0.1.0",
+  "mcpName": "io.github.certifieddata/mcp-server",
+  "description": "CertifiedData MCP server (stdio): verify certificates and receipts, certify manifests, browse datasets, and run policy-gated agent purchases through your CertifiedData API key.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/certifieddata/certifieddata-agent-commerce-public.git",
+    "directory": "packages/mcp-server"
+  },
+  "homepage": "https://certifieddata.io/agents/mcp",
+  "bugs": {
+    "url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/issues"
+  },
+  "type": "module",
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    }
+  },
+  "bin": {
+    "certifieddata-mcp-server": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.map",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test dist/server.test.js",
+    "lint": "tsc --noEmit",
+    "prepublishOnly": "tsc"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "certifieddata",
+    "provenance",
+    "ai",
+    "agents",
+    "verification"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0"
+  }
+}
