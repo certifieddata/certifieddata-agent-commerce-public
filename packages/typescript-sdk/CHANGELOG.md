@@ -1,5 +1,11 @@
 # @certifieddata/payments
 
+## 1.0.2
+
+### Patch Changes
+
+- 75639f3: Ship a real CommonJS build: `require("@certifieddata/payments")` now works (main and the require export pointed at a dist/index.cjs that was never built). Adds a README and limits the tarball to dist.
+
 ## 1.0.1
 
 ### Patch Changes
