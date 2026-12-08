@@ -19,10 +19,10 @@
     }
   },
   "bin": {
-    "cdac": "./dist/cli.js"
+    "cdac": "dist/cli.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node -e \"require('fs').chmodSync('dist/cli.js',0o755)\"",
     "typecheck": "tsc --noEmit",
     "test": "node --test dist/**/*.test.js",
     "lint": "tsc --noEmit"
