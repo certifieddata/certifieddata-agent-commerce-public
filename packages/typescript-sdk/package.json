@@ -1,6 +1,6 @@
 {
   "name": "@certifieddata/payments",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "CertifiedData Agent Commerce TypeScript SDK",
   "repository": {
     "type": "git",
