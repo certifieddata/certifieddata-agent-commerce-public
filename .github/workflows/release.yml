@@ -46,24 +46,29 @@ jobs:
       - name: Build
         run: pnpm build
 
-      # changesets/action publishes every unpublished package when the
-      # directory exists but no changeset files are pending. Skip that path
-      # so a push with nothing to release stays green. Real changesets still
-      # open a version PR or publish, exactly as before.
+      # Two triggers for the changesets step below:
+      #  - pending changeset files: changesets/action opens or updates the
+      #    "version packages" PR.
+      #  - no pending changesets but a package version that is not on npm yet
+      #    (i.e. right after the version PR is merged): it runs the publish
+      #    command. Previously this case was skipped, so nothing ever published.
+      # With neither, the step is skipped and a plain push stays green.
       - name: Check for pending changesets
         id: changesets
         run: |
           count=$(find .changeset -name '*.md' ! -name 'README.md' | wc -l | tr -d ' ')
           echo "count=$count" >> "$GITHUB_OUTPUT"
-          if [ "$count" = "0" ]; then
-            echo "No pending changesets. Skipping release."
-          fi
+          echo "Pending changesets: $count"
+
+      - name: Check for unpublished package versions
+        id: unpublished
+        run: node scripts/release-publish.mjs --check
 
       - name: Create Release PR or Publish
-        if: github.event_name == 'push' && steps.changesets.outputs.count != '0'
+        if: github.event_name == 'push' && (steps.changesets.outputs.count != '0' || steps.unpublished.outputs.unpublished != '0')
         uses: changesets/action@v1.9.0
         with:
-          publish: pnpm changeset publish
+          publish: node scripts/release-publish.mjs
           version: pnpm changeset version
           commit: "chore: version packages"
           title: "chore: version packages"
