@@ -36,13 +36,55 @@ Add to `claude_desktop_config.json`:
 
 ### Claude Code
 
+Run once, as a single line, with your key in place of `cdp_test_YOURKEY`. `--scope user` makes the server available in every project.
+
+macOS / Linux / WSL:
+
 ```bash
-claude mcp add certifieddata --env CERTIFIEDDATA_API_KEY=cdp_test_... -- npx -y @certifieddata/mcp-server
+claude mcp add certifieddata --scope user -e CERTIFIEDDATA_API_KEY=cdp_test_YOURKEY -- npx -y @certifieddata/mcp-server
 ```
+
+Windows, Command Prompt (cmd.exe). `cmd /c` is needed because `npx` is a `.cmd` script on Windows:
+
+```bat
+claude mcp add certifieddata --scope user -e CERTIFIEDDATA_API_KEY=cdp_test_YOURKEY -- cmd /c npx -y @certifieddata/mcp-server
+```
+
+Windows PowerShell (5.1 or 7). PowerShell strips a bare `--` before it reaches `claude`, which then fails with `error: unknown option '-y'`, so quote it. PowerShell also has no trailing `\` line continuation:
+
+```powershell
+claude mcp add certifieddata --scope user -e CERTIFIEDDATA_API_KEY=cdp_test_YOURKEY '--' cmd /c npx -y @certifieddata/mcp-server
+```
+
+Or, in PowerShell, pipe the entry to `claude mcp add-json`:
+
+```powershell
+'{"type":"stdio","command":"cmd","args":["/c","npx","-y","@certifieddata/mcp-server"],"env":{"CERTIFIEDDATA_API_KEY":"cdp_test_YOURKEY"}}' | claude mcp add-json certifieddata --scope user -
+```
+
+Troubleshooting: if a broken entry was added (for example, a multi-line command pasted into PowerShell only ran its first line), run `claude mcp remove certifieddata`, add it again with one of the lines above, then run `claude mcp list` to confirm `certifieddata` shows as connected.
 
 ### Cursor
 
 Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project) using the same `mcpServers` block as Claude Desktop.
+
+### Windows (Claude Desktop, Cursor, VS Code)
+
+If the server fails to start on native Windows (for example with `spawn npx ENOENT`), launch it through `cmd /c`:
+
+```json
+{
+  "mcpServers": {
+    "certifieddata": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@certifieddata/mcp-server"],
+      "env": {
+        "CERTIFIEDDATA_API_KEY": "cdp_test_..."
+      }
+    }
+  }
+}
+```
 
 ## Environment variables
 
