@@ -1,0 +1,123 @@
+name: Publish MCP server
+
+# Release flow for @certifieddata/mcp-server:
+#   1. Bump "version" in packages/mcp-server/package.json AND packages/mcp-server/server.json
+#      (both the top-level version and packages[0].version) and merge to main.
+#   2. git tag mcp-server-v<version> && git push origin mcp-server-v<version>
+# This workflow then publishes to npm with trusted publishing (OIDC, no token) and
+# publishes server.json to the official MCP Registry using GitHub OIDC (no secret).
+#
+# One-time setup on npmjs.com (package Settings > Trusted Publisher > GitHub Actions):
+#   organization: certifieddata
+#   repository:   certifieddata-agent-commerce-public
+#   workflow:     publish-mcp-server.yml
+#   environment:  (blank)
+# npm trusted publishing cannot do a package's FIRST publish, so version 0.1.0 has to be
+# published once by hand (see packages/mcp-server/README.md, "Maintainers").
+
+on:
+  push:
+    tags: ["mcp-server-v*"]
+
+concurrency:
+  group: publish-mcp-server
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to npm and MCP Registry
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing + MCP Registry GitHub OIDC
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing (OIDC) needs npm >= 11.5.1 on Node >= 22.14.
+      - name: Upgrade npm
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      - name: Check tag matches package.json and server.json
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#mcp-server-v}"
+          pkg="$(jq -r .version packages/mcp-server/package.json)"
+          srv="$(jq -r .version packages/mcp-server/server.json)"
+          srvpkg="$(jq -r '.packages[0].version' packages/mcp-server/server.json)"
+          echo "tag=$tag package.json=$pkg server.json=$srv server.json.packages[0]=$srvpkg"
+          [ "$tag" = "$pkg" ] && [ "$tag" = "$srv" ] && [ "$tag" = "$srvpkg" ] || {
+            echo "::error::Tag version, package.json and server.json versions must all match."
+            exit 1
+          }
+          [ "$(jq -r .mcpName packages/mcp-server/package.json)" = "$(jq -r .name packages/mcp-server/server.json)" ] || {
+            echo "::error::package.json mcpName must equal server.json name."
+            exit 1
+          }
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm --filter @certifieddata/mcp-server build
+
+      - name: Test
+        run: pnpm --filter @certifieddata/mcp-server test
+
+      - name: Publish to npm (OIDC, provenance)
+        id: npm
+        working-directory: packages/mcp-server
+        run: |
+          set -euo pipefail
+          name="$(jq -r .name package.json)"
+          version="$(jq -r .version package.json)"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already on npm, skipping npm publish (re-run)."
+          else
+            npm publish --provenance --access public
+          fi
+
+      # --- MCP Registry (runs only after npm succeeded; the registry verifies the npm package) ---
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Validate server.json
+        working-directory: packages/mcp-server
+        run: ../../mcp-publisher validate
+
+      - name: Authenticate to MCP Registry (GitHub OIDC)
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish to MCP Registry
+        working-directory: packages/mcp-server
+        run: ../../mcp-publisher publish
