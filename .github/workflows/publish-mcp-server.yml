@@ -72,7 +72,11 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: pnpm --filter @certifieddata/mcp-server build
+        run: |
+          pnpm --filter @certifieddata/mcp-server build
+          # npm drops a bin entry whose target is missing or not executable.
+          test -x packages/mcp-server/dist/index.js
+          [ "$(jq -r '.bin["certifieddata-mcp-server"]' packages/mcp-server/package.json)" = "dist/index.js" ]
 
       - name: Test
         run: pnpm --filter @certifieddata/mcp-server test
