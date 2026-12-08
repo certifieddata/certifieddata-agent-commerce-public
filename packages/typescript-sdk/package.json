@@ -1,6 +1,6 @@
 {
   "name": "@certifieddata/payments",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CertifiedData Agent Commerce TypeScript SDK",
   "repository": {
     "type": "git",
@@ -27,8 +27,16 @@
     "test": "node --test dist/**/*.test.js",
     "lint": "tsc --noEmit"
   },
-  "engines": { "node": ">=18" },
-  "keywords": ["certifieddata", "payments", "provenance", "ai", "sdk"],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "certifieddata",
+    "payments",
+    "provenance",
+    "ai",
+    "sdk"
+  ],
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^20.0.0",
