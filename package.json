@@ -21,7 +21,7 @@
   "devDependencies": {
     "@certifieddata/payments": "workspace:*",
     "@changesets/cli": "^2.27.1",
-    "@redocly/cli": "^1.34.25",
+    "@redocly/cli": "^2.88.0",
     "ajv": "^8.12.0",
     "ajv-formats": "^3.0.1",
     "tsx": "^4.21.0",
