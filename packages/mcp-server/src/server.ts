@@ -675,7 +675,7 @@ server.tool(
     action_type: z.string().describe("Lowercase dotted action type, e.g. merchant.price.update"),
     resource_type: z.string().describe("Resource type, e.g. product"),
     resource_id: z.string().describe("Resource id, e.g. sku_123"),
-    parameters: z.record(z.unknown()).optional().describe("Bounded JSON parameters (depth ≤ 3, ≤ 32 keys)"),
+    parameters: z.record(z.string(), z.unknown()).optional().describe("Bounded JSON parameters (depth ≤ 3, ≤ 32 keys)"),
     trace_id: z.string().optional().describe("Correlation id"),
     idempotency_key: z.string().optional().describe("Stable key so a retried call replays the same action"),
   },
@@ -738,7 +738,7 @@ server.tool(
   {
     action_id: z.string().describe("Action id (cact_…)"),
     event_type: z.enum(["refund", "dispute", "reversal", "correction"]),
-    payload: z.record(z.unknown()).optional().describe("Bounded JSON payload"),
+    payload: z.record(z.string(), z.unknown()).optional().describe("Bounded JSON payload"),
   },
   async ({ action_id, event_type, payload }) => {
     const data = (await cdpFetch(`/api/commerce/actions/${encodeURIComponent(action_id)}/events`, {
@@ -805,7 +805,7 @@ server.tool(
   "certificates per verified account are free, then $99 per certificate. This tool has no " +
   "bypass. Hash artifacts locally (SHA-256) and send hashes, never raw data.",
   {
-    manifest: z.record(z.unknown()).describe(
+    manifest: z.record(z.string(), z.unknown()).describe(
       "Manifest JSON: { artifacts: [{ artifact_type, content_hash, ... }], ... }. See https://github.com/certifieddata/certifieddata-manifest-examples"
     ),
   },
