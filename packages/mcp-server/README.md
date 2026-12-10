@@ -1,5 +1,7 @@
 # @certifieddata/mcp-server
 
+[![CertifiedData MCP server](https://mcprush.com/badge/certifieddata-mcp/card.svg)](https://mcprush.com/to/certifieddata-mcp?ref=badge)
+
 A stdio [Model Context Protocol](https://modelcontextprotocol.io) server for [CertifiedData](https://certifieddata.io). It lets Claude Desktop, Claude Code, Cursor and any other MCP client verify CertifiedData certificates and receipts, certify provenance manifests, browse certified datasets, and run policy-gated agent purchases.
 
 Every tool calls the public CertifiedData API with **your** API key. Authorization, spend policy, free allowances and quotas are enforced by the API, exactly as for any other client. This server has no bypass.
