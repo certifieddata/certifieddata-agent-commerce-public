@@ -1,5 +1,7 @@
 # @certifieddata/mcp-server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-certifieddata-certifieddata-agent-commerce-public-8ef17cf2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-certifieddata-certifieddata-agent-commerce-public-8ef17cf2)
+
 [![CertifiedData MCP server](https://mcprush.com/badge/certifieddata-mcp/card.svg)](https://mcprush.com/to/certifieddata-mcp?ref=badge)
 
 A stdio [Model Context Protocol](https://modelcontextprotocol.io) server for [CertifiedData](https://certifieddata.io). It lets Claude Desktop, Claude Code, Cursor and any other MCP client verify CertifiedData certificates and receipts, certify provenance manifests, browse certified datasets, and run policy-gated agent purchases.
