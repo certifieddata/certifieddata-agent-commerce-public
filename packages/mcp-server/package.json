@@ -1,6 +1,6 @@
 {
   "name": "@certifieddata/mcp-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "mcpName": "io.github.certifieddata/mcp-server",
   "description": "CertifiedData MCP server (stdio): verify certificates and receipts, certify manifests, browse datasets, and run policy-gated agent purchases through your CertifiedData API key.",
   "repository": {
@@ -49,7 +49,15 @@
     "provenance",
     "ai",
     "agents",
-    "verification"
+    "verification",
+    "mcp-server",
+    "ed25519",
+    "data-provenance",
+    "synthetic-data",
+    "certificates",
+    "claude",
+    "cursor",
+    "ai-governance"
   ],
   "license": "MIT",
   "publishConfig": {

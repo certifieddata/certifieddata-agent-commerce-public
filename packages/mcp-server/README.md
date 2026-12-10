@@ -6,6 +6,8 @@ Every tool calls the public CertifiedData API with **your** API key. Authorizati
 
 Docs: <https://certifieddata.io/agents/mcp>
 
+Certificates and receipts are signed with Ed25519 over canonical JSON (RFC 8785), so you can check them yourself without this server or an account: use the open-source verifier at [github.com/certifieddata/verify](https://github.com/certifieddata/verify) or [certifieddata.io/verify](https://certifieddata.io/verify). The open dataset record format is published as the [CDR v1 spec](https://certifieddata.io/spec/cdr/v1).
+
 ## Quick start
 
 ```bash
@@ -131,6 +133,14 @@ Current prices and datasets: <https://certifieddata.io/pricing>.
 - Certificates and receipts are evidence of provenance. They are not a compliance or legal opinion.
 - Send hashes, never raw data, to `certify_manifest`.
 - The server logs to stderr only and never prints your key.
+
+## Links
+
+- Website: <https://certifieddata.io>
+- MCP docs: <https://certifieddata.io/agents/mcp>
+- CDR v1 spec: <https://certifieddata.io/spec/cdr/v1>
+- Open-source verifier (npm and PyPI): <https://github.com/certifieddata/verify>
+- Questions: <https://certifieddata.io/contact>
 
 ## Maintainers: releasing
 

@@ -16,7 +16,7 @@ import {
 } from "./contract.js";
 
 export const SERVER_NAME = "certifieddata-mcp-server";
-export const SERVER_VERSION = "0.1.0";
+export const SERVER_VERSION = "0.1.1";
 
 export interface ServerConfig {
   /** CDP API key. Empty means public tools only. */
