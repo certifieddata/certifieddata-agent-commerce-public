@@ -1,5 +1,10 @@
 # CertifiedData Agent Commerce — Public SDK & Contract
 
+## Direction: agent acquisition and independent verification
+
+This SDK is a developer entry point for agent acquisition and verifiable commerce: discover capabilities and terms, invoke with appropriate authorization, and independently verify receipts and their artifact bindings. The roadmap prioritizes stock-client examples, explicit sandbox/live distinctions, recoverable delivery and interoperability across payment adapters. No claim that a demo receipt is production authority or that a signed receipt alone proves the truth of all claims. See the [public API contract](https://github.com/certifieddata/certifieddata-openapi) and [free verifier](https://github.com/certifieddata/verify).
+
+
 ![Image](https://github.com/user-attachments/assets/beba80f4-0c21-4952-a547-de6e038c9629)
 
 AI agents can complete policy-governed payments. Each successful capture returns an inline signed receipt, and that receipt is independently verifiable with Ed25519 + SHA-256 — no dashboard or private console required.
