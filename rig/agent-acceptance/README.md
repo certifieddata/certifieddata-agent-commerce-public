@@ -1,8 +1,25 @@
 # Agent acceptance rig
 
 An internal self-test that CertifiedData runs against its own live x402 endpoint. Once a night (and
-whenever someone presses "Run workflow") it buys the $0.05 dataset demo with a CertifiedData test
-wallet, checks every step, and publishes what happened, pass or fail.
+whenever someone presses "Run workflow") it buys a $0.05 x402 preview of one real CertifiedData
+dataset with a CertifiedData test wallet, checks every step, and publishes what happened, pass or fail.
+
+## What it buys
+
+Three catalog datasets take turns, one per night (by UTC day; RIG_PRODUCT or the workflow's product
+input picks one):
+
+| Product | Preview route |
+|---|---|
+| [Synthetic Inbound Call Leads (50k rows)](https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1) | GET /api/agent-commerce/x402-sample/synthetic-call-leads-dataset-v1 |
+| [Synthetic Sports Predictions and Outcomes (100k rows)](https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1) | GET /api/agent-commerce/x402-sample/synthetic-sports-predictions-dataset-v1 |
+| [Synthetic Login Risk Events (100k rows)](https://certifieddata.io/artifacts/synthetic-login-risk-dataset-v1) | GET /api/agent-commerce/x402-sample/synthetic-login-risk-dataset-v1 |
+
+A preview is the dataset's free 1,000-row sample delivered with a Certified Dataset Record (CDR v1) and
+a receipt, both signed with CertifiedData's production key (https://certifieddata.io/.well-known/signing-keys.json).
+The same rows are free on each product page; the $0.05 pays for the machine-payable path and the signed
+evidence. The full datasets are sold on the product pages. Runs before Dec 13, 2026 bought the dataset
+demo instead (a CDR test vector with a demo-signed receipt).
 
 **What this is not:** independent adoption, a customer purchase, or a Transaction Zero / Standard Zero
 milestone. The buyer and the seller are both CertifiedData. It shows the machinery works end to end
@@ -23,14 +40,14 @@ https://v8predicts.com/agent-acceptance-rig (V8 Predicts is CertifiedData's inte
 | 5 | The delivered dataset verifies OFFLINE | cdr-verify --strict --offline with the issuer's keys fetched beforehand, plus the Ed25519 receipt signature and its binding to the advertised record |
 | 6 | One settled ledger row | the public read-only status endpoint; skipped (never passed) until it is deployed |
 | 7 | Replay is free | the identical PAYMENT-SIGNATURE again: same transaction, replayed: true, same files, and the payer's balance went down by exactly 50000 in total |
-| – | Security probes | underpaying, wrong recipient, testnet proof, forged signature, unfunded wallet, and a proof (including the real one) sent to a different priced route must all be refused |
+| – | Security probes | underpaying, wrong recipient, testnet proof, forged signature, unfunded wallet, and a proof (including the real one) sent to a different priced route or to another product's preview must all be refused |
 | – | Conformance | the 25-case CDR v1 suite shipped in @certifieddata/verify |
 | – | Sample data | three synthetic CSVs regenerate byte-for-byte from their seed |
 
 The probes sign with a throwaway key made for that run, which holds nothing.
 
-The receipt on the dataset demo is signed with CertifiedData's published demo key and says so in its
-own signed payload (real_funds: true plus a notice). The dataset is a published CDR test vector.
+The rig also fails the run if the advertised record does not name the production keys, or if the
+delivery is not tonight's product.
 
 ## Spending limits
 
@@ -57,7 +74,7 @@ own signed payload (real_funds: true plus a notice). The dataset is a published 
 - runs/RUN_ID/run.mp4 and run.gif: a recording of the run report. terminal.cast: the terminal output
   (asciinema v2). Videos are kept for the newest 30 runs; the JSON is kept for good.
 - datasets/: the three synthetic sample CSVs and their hashes. Made by our own code from a fixed seed,
-  free to use, not certified and not for sale.
+  free to use, not certified and not for sale. (The certified, for-sale versions are the products above.)
 
 Re-check the whole log yourself: node verify-log.mjs
 

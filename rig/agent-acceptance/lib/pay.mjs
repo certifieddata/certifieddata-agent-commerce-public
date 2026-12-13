@@ -1,10 +1,10 @@
 import { decodePaymentResponseHeader } from "@x402/core/http";
-import { ORIGIN, DATASET_PATH, LEDGER_STATUS_PATH, EXPECT } from "./config.mjs";
+import { ORIGIN, LEDGER_STATUS_PATH, EXPECT } from "./config.mjs";
 import { check, fetchWithTimeout, sha256Hex } from "./util.mjs";
 
 /** One paid GET with a ready PAYMENT-SIGNATURE. Returns status, JSON body and the decoded PAYMENT-RESPONSE. */
-export async function paidGet(header) {
-  const res = await fetchWithTimeout(new URL(DATASET_PATH, ORIGIN), { headers: { "PAYMENT-SIGNATURE": header } }, 60000);
+export async function paidGet(header, path) {
+  const res = await fetchWithTimeout(new URL(path, ORIGIN), { headers: { "PAYMENT-SIGNATURE": header } }, 60000);
   let body = null;
   try { body = await res.json(); } catch { /* reported by caller */ }
   let settlement = null;

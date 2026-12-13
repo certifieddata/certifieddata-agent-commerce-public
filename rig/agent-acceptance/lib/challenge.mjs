@@ -1,8 +1,8 @@
-import { ORIGIN, DATASET_PATH, EXPECT, sameAddress, isAddress } from "./config.mjs";
+import { ORIGIN, EXPECT, sameAddress, isAddress } from "./config.mjs";
 import { b64json, check, fetchWithTimeout } from "./util.mjs";
 
 /** GET the priced route with no payment. Returns the parsed x402 v2 PaymentRequired object. */
-export async function fetchChallenge(path = DATASET_PATH, method = "GET") {
+export async function fetchChallenge(path, method = "GET") {
   const res = await fetchWithTimeout(new URL(path, ORIGIN), { method });
   const text = await res.text();
   let body = null;

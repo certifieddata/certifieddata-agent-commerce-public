@@ -7,7 +7,7 @@ export const LOG_SCHEMA = "certifieddata.agent-acceptance-rig.log.v1";
 export const RESULT_SCHEMA = "certifieddata.agent-acceptance-rig.result.v1";
 export const KEEP_VIDEOS = 30;
 
-export const CSV_COLUMNS = ["date", "mode", "overall", "dataset", "amount_usd", "tx_hash", "basescan_url", "receipt_id", "cdr_record_id", "verification", "replay", "result_url"];
+export const CSV_COLUMNS = ["date", "mode", "overall", "product", "product_url", "dataset", "amount_usd", "tx_hash", "basescan_url", "receipt_id", "cdr_record_id", "verification", "replay", "result_url"];
 
 const csvCell = (v) => {
   const s = v === null || v === undefined ? "" : String(v);
@@ -17,7 +17,7 @@ const csvCell = (v) => {
 };
 
 export function toCsv(entries) {
-  const rows = entries.map((e) => [e.finished_at, e.mode, e.overall, e.dataset ? e.dataset.name + " " + e.dataset.version : "", e.amount_usd, e.tx_hash, e.basescan_url, e.receipt_id, e.cdr_record_id, e.verification, e.replay, e.files?.result]);
+  const rows = entries.map((e) => [e.finished_at, e.mode, e.overall, e.product?.title ?? "", e.product?.url ?? "", e.dataset ? e.dataset.name + " " + e.dataset.version : "", e.amount_usd, e.tx_hash, e.basescan_url, e.receipt_id, e.cdr_record_id, e.verification, e.replay, e.files?.result]);
   return [CSV_COLUMNS, ...rows].map((r) => r.map(csvCell).join(",")).join("\n") + "\n";
 }
 
@@ -65,6 +65,7 @@ export function publishRun(dir, result, artifacts = {}) {
     finished_at: result.finished_at,
     mode: result.mode,
     overall: s.overall,
+    product: s.product ?? null,
     dataset: s.dataset,
     amount_usd: s.amount_usd,
     network: s.network,

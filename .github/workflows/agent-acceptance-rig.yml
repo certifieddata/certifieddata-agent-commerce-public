@@ -15,6 +15,11 @@ on:
         type: choice
         options: [auto, dry_run]
         default: auto
+      product:
+        description: "which product's preview to buy (auto rotates by UTC day)"
+        type: choice
+        options: [auto, synthetic-call-leads-dataset-v1, synthetic-sports-predictions-dataset-v1, synthetic-login-risk-dataset-v1]
+        default: auto
 
 permissions:
   contents: read
@@ -70,6 +75,7 @@ jobs:
         env:
           RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
           RIG_MODE: ${{ inputs.mode || 'auto' }}
+          RIG_PRODUCT: ${{ inputs.product || 'auto' }}
           RIG_PAYER_PRIVATE_KEY: ${{ secrets.RIG_PAYER_PRIVATE_KEY }}
           RIG_EXPECTED_PAYTO: ${{ secrets.RIG_EXPECTED_PAYTO }}
         run: node run.mjs
