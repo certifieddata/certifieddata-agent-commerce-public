@@ -102,3 +102,32 @@ test("synthetic datasets are deterministic and use documentation IP ranges only"
   for (const ip of sec.match(/\b\d+\.\d+\.\d+\.\d+\b/g)) assert.match(ip, /^(192\.0\.2|198\.51\.100|203\.0\.113)\./);
   assert.ok(!/atm/i.test(a.map((d) => d.content + d.title + d.describe).join("")));
 });
+
+test("products rotate by UTC day, one of three, and RIG_PRODUCT picks one", async () => {
+  const { PRODUCTS, selectProduct } = await import("../lib/config.mjs");
+  assert.equal(PRODUCTS.length, 3);
+  const day = (n) => new Date(n * 86400000 + 9 * 3600000);
+  const seen = new Set([0, 1, 2].map((n) => selectProduct({}, day(20000 + n)).slug));
+  assert.equal(seen.size, 3);
+  assert.equal(selectProduct({}, day(20000)).slug, selectProduct({}, day(20003)).slug);
+  assert.equal(selectProduct({ RIG_PRODUCT: "synthetic-login-risk-dataset-v1" }).slug, "synthetic-login-risk-dataset-v1");
+  assert.ok(PRODUCTS.includes(selectProduct({ RIG_PRODUCT: "auto" })));
+  assert.ok(PRODUCTS.includes(selectProduct({ RIG_PRODUCT: "../etc" })));
+  for (const p of PRODUCTS) {
+    assert.match(p.path, /^\/api\/agent-commerce\/x402-sample\/synthetic-[a-z-]+-dataset-v1$/);
+    assert.equal(p.url, "https://certifieddata.io/artifacts/" + p.slug);
+  }
+});
+
+test("the log and CSV name the product that was bought", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rig-prod-"));
+  const product = { slug: "synthetic-call-leads-dataset-v1", title: "Synthetic Inbound Call Leads (50k rows)", url: "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1" };
+  const result = { run_id: "2026-12-14T09-17-00Z-1", started_at: "2026-12-14T09:17:00.000Z", finished_at: "2026-12-14T09:18:00.000Z", mode: "dry_run",
+    summary: { overall: "dry_run_pass", passed: 1, failed: 0, skipped: 0, product, dataset: { name: product.slug, version: "sha256-abc" }, amount_usd: null, network: "eip155:8453", tx_hash: null, receipt_id: null, cdr_record_id: null, cdr_record_sha256: null, verification: "x", replay: "y" } };
+  const e = publishRun(dir, result);
+  assert.deepEqual(e.product, product);
+  const csv = toCsv(readLog(dir).runs);
+  assert.match(csv.split("\n")[0], /^date,mode,overall,product,product_url,dataset,/);
+  assert.ok(csv.includes(product.url));
+  assert.ok(verifyChain(readLog(dir).runs).ok);
+});

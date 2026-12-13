@@ -2,7 +2,25 @@
 // notice when the live endpoint drifts from them, so they are not read from the
 // endpoint itself.
 export const ORIGIN = process.env.RIG_ORIGIN || "https://api.certifieddata.io";
+// Before Dec 13, 2026 the rig bought the dataset demo (a CDR test vector). It now buys the $0.05
+// x402 preview of one of three real CertifiedData catalog datasets, a different one each night.
 export const DATASET_PATH = "/api/agent-commerce/x402-dataset-demo";
+export const PREVIEW_PATH_PREFIX = "/api/agent-commerce/x402-sample/";
+export const PRODUCTS = Object.freeze([
+  { slug: "synthetic-call-leads-dataset-v1", title: "Synthetic Inbound Call Leads (50k rows)" },
+  { slug: "synthetic-sports-predictions-dataset-v1", title: "Synthetic Sports Predictions and Outcomes (100k rows)" },
+  { slug: "synthetic-login-risk-dataset-v1", title: "Synthetic Login Risk Events (100k rows)" },
+].map((p) => Object.freeze({ ...p, path: PREVIEW_PATH_PREFIX + p.slug, url: "https://certifieddata.io/artifacts/" + p.slug })));
+
+/** RIG_PRODUCT picks one by slug; otherwise rotate by UTC day, so each product is bought every third night. */
+export function selectProduct(env = process.env, now = new Date()) {
+  const forced = PRODUCTS.find((p) => p.slug === env.RIG_PRODUCT);
+  if (forced) return forced;
+  const day = Math.floor(now.getTime() / 86400000);
+  return PRODUCTS[day % PRODUCTS.length];
+}
+/** Production signing keys: where a preview's record and receipt keys must come from. */
+export const PRODUCTION_KEYS_URL = "https://certifieddata.io/.well-known/signing-keys.json";
 // A different priced route. A proof made for the dataset route must never buy anything here.
 export const OTHER_PATH = "/api/agent-commerce/x402-demo";
 export const LEDGER_STATUS_PATH = "/api/agent-commerce/x402-payments/"; // + sha256:<hex>

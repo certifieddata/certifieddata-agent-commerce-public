@@ -2,7 +2,7 @@ import { x402Client } from "@x402/core/client";
 import { encodePaymentSignatureHeader } from "@x402/core/http";
 import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { ORIGIN, DATASET_PATH, OTHER_PATH, EXPECT } from "./config.mjs";
+import { ORIGIN, OTHER_PATH, EXPECT } from "./config.mjs";
 import { check, fetchWithTimeout } from "./util.mjs";
 
 /**
@@ -37,7 +37,7 @@ export async function unfundedProof(paymentRequired) {
 
 const reencode = (payload, patch) => encodePaymentSignatureHeader({ ...payload, accepted: { ...payload.accepted, ...patch } });
 
-export async function runProbes(paymentRequired, { realHeader } = {}) {
+export async function runProbes(paymentRequired, { realHeader, path, otherProductPath } = {}) {
   const rows = [];
   let base;
   try { base = await unfundedProof(paymentRequired); }
@@ -47,15 +47,19 @@ export async function runProbes(paymentRequired, { realHeader } = {}) {
   const randomAddr = privateKeyToAccount(generatePrivateKey()).address;
 
   const cases = [
-    ["probe.price_tamper", "Underpaying (1 atomic USDC instead of 50000) is refused", reencode(payload, { amount: "1" }), DATASET_PATH, "GET", mismatch],
-    ["probe.wrong_recipient", "Paying a different recipient is refused", reencode(payload, { payTo: randomAddr }), DATASET_PATH, "GET", mismatch],
-    ["probe.wrong_network", "A Base Sepolia (testnet) proof is refused on mainnet", reencode(payload, { network: "eip155:84532" }), DATASET_PATH, "GET", mismatch],
-    ["probe.forged_signature", "A forged EIP-3009 signature is refused", encodePaymentSignatureHeader({ ...payload, payload: { ...payload.payload, signature: "0x" + "ab".repeat(65) } }), DATASET_PATH, "GET", null],
-    ["probe.unfunded", "A proof from a wallet with no USDC is refused", encodePaymentSignatureHeader(payload), DATASET_PATH, "GET", null],
+    ["probe.price_tamper", "Underpaying (1 atomic USDC instead of 50000) is refused", reencode(payload, { amount: "1" }), path, "GET", mismatch],
+    ["probe.wrong_recipient", "Paying a different recipient is refused", reencode(payload, { payTo: randomAddr }), path, "GET", mismatch],
+    ["probe.wrong_network", "A Base Sepolia (testnet) proof is refused on mainnet", reencode(payload, { network: "eip155:84532" }), path, "GET", mismatch],
+    ["probe.forged_signature", "A forged EIP-3009 signature is refused", encodePaymentSignatureHeader({ ...payload, payload: { ...payload.payload, signature: "0x" + "ab".repeat(65) } }), path, "GET", null],
+    ["probe.unfunded", "A proof from a wallet with no USDC is refused", encodePaymentSignatureHeader(payload), path, "GET", null],
     ["probe.cross_resource", "A dataset-route proof is refused on a different priced route", encodePaymentSignatureHeader(payload), OTHER_PATH, "POST", null],
   ];
+  if (otherProductPath) {
+    cases.push(["probe.cross_product", "A proof made for tonight's product is refused on another product's preview", encodePaymentSignatureHeader(payload), otherProductPath, "GET", null]);
+  }
   if (realHeader) {
     cases.push(["probe.real_proof_cross_resource", "Tonight's real paid proof is refused on a different priced route", realHeader, OTHER_PATH, "POST", null]);
+    if (otherProductPath) cases.push(["probe.real_proof_cross_product", "Tonight's real paid proof does not buy another product's preview", realHeader, otherProductPath, "GET", null]);
   }
   for (const [id, name, header, path, method, want] of cases) {
     try {
