@@ -1,0 +1,31 @@
+name: Agent acceptance rig CI
+
+on:
+  pull_request:
+    paths:
+      - "rig/agent-acceptance/**"
+      - ".github/workflows/agent-acceptance-rig*.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rig/agent-acceptance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Dry run against the live endpoint (no secrets, nothing signed or paid)
+        env:
+          RIG_MODE: dry_run
+          RIG_NO_VIDEO: "1"
+          RESULTS_DIR: ${{ runner.temp }}/rig
+        run: node run.mjs
