@@ -1,0 +1,201 @@
+lead_id,called_at,channel,vertical,duration_s,intent_score,outcome
+L0001,2026-03-01T17:11:00Z,search,legal,356,0.51,follow_up
+L0002,2026-01-25T10:53:00Z,referral,home services,401,0.57,follow_up
+L0003,2026-02-28T12:29:00Z,search,dental,445,0.7,follow_up
+L0004,2026-01-05T22:15:00Z,search,insurance,495,0.85,booked
+L0005,2026-03-05T02:03:00Z,direct,dental,474,0.64,follow_up
+L0006,2026-02-06T02:17:00Z,social,legal,435,0.71,booked
+L0007,2026-03-12T15:31:00Z,referral,home services,20,0.08,not_qualified
+L0008,2026-01-08T20:17:00Z,social,insurance,147,0.23,not_qualified
+L0009,2026-03-16T16:26:00Z,direct,dental,112,0.25,not_qualified
+L0010,2026-03-08T00:32:00Z,referral,insurance,51,0.24,not_qualified
+L0011,2026-01-22T11:28:00Z,social,insurance,36,0.21,not_qualified
+L0012,2026-01-01T01:55:00Z,search,dental,531,0.86,booked
+L0013,2026-03-18T13:22:00Z,maps,legal,304,0.53,follow_up
+L0014,2026-01-10T05:43:00Z,direct,legal,154,0.26,not_qualified
+L0015,2026-03-17T14:50:00Z,referral,dental,595,0.94,booked
+L0016,2026-01-29T15:02:00Z,maps,auto repair,101,0.28,not_qualified
+L0017,2026-03-04T10:10:00Z,referral,legal,4,0.17,not_qualified
+L0018,2026-01-13T19:57:00Z,search,home services,312,0.59,follow_up
+L0019,2026-01-05T19:33:00Z,direct,legal,401,0.63,follow_up
+L0020,2026-01-01T01:04:00Z,direct,dental,581,0.9,booked
+L0021,2026-03-16T23:43:00Z,maps,dental,334,0.6,follow_up
+L0022,2026-02-25T19:43:00Z,referral,legal,582,0.82,booked
+L0023,2026-01-30T19:05:00Z,referral,insurance,466,0.66,follow_up
+L0024,2026-03-01T07:43:00Z,referral,legal,30,0.08,not_qualified
+L0025,2026-01-11T10:18:00Z,direct,legal,112,0.26,not_qualified
+L0026,2026-01-16T19:42:00Z,search,home services,124,0.28,not_qualified
+L0027,2026-03-25T11:53:00Z,maps,insurance,246,0.41,follow_up
+L0028,2026-01-17T13:55:00Z,maps,legal,367,0.49,follow_up
+L0029,2026-01-04T23:09:00Z,search,dental,444,0.78,booked
+L0030,2026-01-08T08:27:00Z,search,legal,277,0.47,follow_up
+L0031,2026-03-27T15:16:00Z,social,legal,592,0.86,booked
+L0032,2026-02-17T01:09:00Z,search,legal,262,0.46,follow_up
+L0033,2026-01-19T07:30:00Z,referral,home services,229,0.5,follow_up
+L0034,2026-01-03T19:25:00Z,referral,auto repair,370,0.62,follow_up
+L0035,2026-03-23T13:11:00Z,direct,legal,545,0.85,booked
+L0036,2026-02-18T06:16:00Z,maps,auto repair,506,0.74,booked
+L0037,2026-03-23T02:23:00Z,search,dental,3,0.06,not_qualified
+L0038,2026-02-26T03:21:00Z,direct,legal,315,0.45,follow_up
+L0039,2026-02-11T00:04:00Z,search,insurance,592,0.87,booked
+L0040,2026-01-24T16:19:00Z,maps,legal,126,0.31,not_qualified
+L0041,2026-01-09T09:59:00Z,search,legal,568,0.78,booked
+L0042,2026-02-21T11:44:00Z,direct,auto repair,303,0.54,follow_up
+L0043,2026-02-10T20:26:00Z,direct,home services,164,0.29,not_qualified
+L0044,2026-02-23T14:12:00Z,maps,dental,463,0.78,booked
+L0045,2026-01-29T17:28:00Z,search,legal,202,0.41,follow_up
+L0046,2026-03-21T23:39:00Z,social,dental,331,0.46,follow_up
+L0047,2026-01-03T07:39:00Z,social,insurance,9,0.19,not_qualified
+L0048,2026-02-24T02:09:00Z,direct,legal,83,0.25,not_qualified
+L0049,2026-01-04T23:46:00Z,search,insurance,5,0.02,not_qualified
+L0050,2026-01-07T02:51:00Z,maps,home services,312,0.49,follow_up
+L0051,2026-02-14T08:25:00Z,referral,insurance,0,0.04,not_qualified
+L0052,2026-03-04T10:14:00Z,maps,auto repair,411,0.64,follow_up
+L0053,2026-01-10T01:56:00Z,referral,legal,87,0.12,not_qualified
+L0054,2026-01-26T00:26:00Z,search,auto repair,285,0.39,not_qualified
+L0055,2026-02-01T00:44:00Z,maps,legal,400,0.7,follow_up
+L0056,2026-01-14T17:06:00Z,search,dental,452,0.72,booked
+L0057,2026-02-01T15:23:00Z,search,legal,318,0.51,follow_up
+L0058,2026-03-11T15:53:00Z,search,legal,72,0.15,not_qualified
+L0059,2026-01-26T23:35:00Z,direct,insurance,34,0.21,not_qualified
+L0060,2026-01-20T15:54:00Z,social,insurance,252,0.49,follow_up
+L0061,2026-02-08T21:45:00Z,maps,auto repair,354,0.6,follow_up
+L0062,2026-01-09T11:47:00Z,social,auto repair,595,0.89,booked
+L0063,2026-01-10T17:13:00Z,search,auto repair,469,0.73,booked
+L0064,2026-02-06T11:36:00Z,search,auto repair,526,0.82,booked
+L0065,2026-03-19T10:05:00Z,search,dental,142,0.3,not_qualified
+L0066,2026-02-09T16:25:00Z,direct,dental,485,0.68,follow_up
+L0067,2026-03-24T06:17:00Z,referral,insurance,68,0.19,not_qualified
+L0068,2026-03-29T23:34:00Z,social,dental,149,0.33,not_qualified
+L0069,2026-02-20T23:28:00Z,direct,home services,125,0.19,not_qualified
+L0070,2026-01-25T05:40:00Z,direct,dental,274,0.43,follow_up
+L0071,2026-02-21T13:32:00Z,maps,home services,263,0.49,follow_up
+L0072,2026-01-13T19:53:00Z,search,dental,100,0.21,not_qualified
+L0073,2026-01-04T17:51:00Z,referral,auto repair,457,0.61,follow_up
+L0074,2026-01-10T20:11:00Z,referral,legal,517,0.71,booked
+L0075,2026-02-18T18:56:00Z,direct,insurance,337,0.51,follow_up
+L0076,2026-02-01T01:31:00Z,search,dental,107,0.29,not_qualified
+L0077,2026-01-22T04:58:00Z,social,auto repair,325,0.54,follow_up
+L0078,2026-03-14T09:32:00Z,search,home services,266,0.37,not_qualified
+L0079,2026-01-14T12:12:00Z,maps,auto repair,24,0.14,not_qualified
+L0080,2026-03-31T15:44:00Z,search,dental,391,0.66,follow_up
+L0081,2026-01-13T01:19:00Z,referral,auto repair,257,0.5,follow_up
+L0082,2026-01-02T14:38:00Z,maps,auto repair,599,0.98,booked
+L0083,2026-01-21T21:43:00Z,search,home services,574,0.9,booked
+L0084,2026-03-28T20:31:00Z,referral,dental,83,0.14,not_qualified
+L0085,2026-02-13T12:43:00Z,search,dental,495,0.82,booked
+L0086,2026-01-15T23:49:00Z,social,auto repair,464,0.72,booked
+L0087,2026-02-03T06:57:00Z,social,legal,450,0.79,booked
+L0088,2026-03-21T23:21:00Z,social,auto repair,244,0.42,follow_up
+L0089,2026-01-17T02:14:00Z,referral,legal,100,0.25,not_qualified
+L0090,2026-01-30T02:07:00Z,search,dental,134,0.19,not_qualified
+L0091,2026-01-01T23:57:00Z,search,auto repair,133,0.25,not_qualified
+L0092,2026-02-15T12:45:00Z,social,home services,428,0.62,follow_up
+L0093,2026-03-11T11:29:00Z,maps,home services,330,0.61,follow_up
+L0094,2026-01-17T14:11:00Z,direct,legal,536,0.77,booked
+L0095,2026-01-15T05:39:00Z,maps,dental,330,0.64,follow_up
+L0096,2026-03-08T02:29:00Z,search,auto repair,48,0.16,not_qualified
+L0097,2026-01-02T04:29:00Z,maps,legal,16,0.04,not_qualified
+L0098,2026-02-15T05:26:00Z,direct,legal,470,0.82,booked
+L0099,2026-02-17T12:20:00Z,search,home services,281,0.42,follow_up
+L0100,2026-03-31T07:58:00Z,maps,dental,65,0.15,not_qualified
+L0101,2026-03-24T10:43:00Z,search,dental,413,0.59,follow_up
+L0102,2026-02-20T13:23:00Z,direct,legal,85,0.31,not_qualified
+L0103,2026-01-03T13:45:00Z,social,legal,133,0.21,not_qualified
+L0104,2026-02-17T20:03:00Z,maps,home services,241,0.32,not_qualified
+L0105,2026-02-14T06:01:00Z,direct,auto repair,32,0.13,not_qualified
+L0106,2026-01-23T09:59:00Z,referral,home services,114,0.25,not_qualified
+L0107,2026-01-28T16:42:00Z,direct,auto repair,243,0.52,follow_up
+L0108,2026-01-16T02:13:00Z,referral,legal,161,0.23,not_qualified
+L0109,2026-01-21T09:24:00Z,direct,home services,16,0.06,not_qualified
+L0110,2026-03-11T18:05:00Z,direct,insurance,400,0.72,booked
+L0111,2026-03-30T09:49:00Z,social,auto repair,97,0.31,not_qualified
+L0112,2026-01-13T21:49:00Z,maps,legal,471,0.73,booked
+L0113,2026-03-14T07:15:00Z,social,dental,98,0.3,not_qualified
+L0114,2026-01-29T20:36:00Z,referral,auto repair,288,0.43,follow_up
+L0115,2026-02-19T22:49:00Z,social,home services,238,0.44,follow_up
+L0116,2026-01-26T02:38:00Z,social,insurance,295,0.57,follow_up
+L0117,2026-01-23T12:39:00Z,direct,dental,492,0.85,booked
+L0118,2026-02-15T04:24:00Z,search,auto repair,492,0.83,booked
+L0119,2026-01-29T21:26:00Z,search,home services,81,0.22,not_qualified
+L0120,2026-02-25T02:07:00Z,maps,insurance,236,0.41,follow_up
+L0121,2026-03-11T15:59:00Z,social,legal,62,0.15,not_qualified
+L0122,2026-01-02T17:07:00Z,direct,home services,500,0.81,booked
+L0123,2026-02-06T15:19:00Z,search,insurance,571,0.91,booked
+L0124,2026-02-07T04:11:00Z,search,insurance,197,0.28,not_qualified
+L0125,2026-03-11T02:13:00Z,maps,home services,518,0.74,booked
+L0126,2026-03-10T09:37:00Z,referral,dental,297,0.51,follow_up
+L0127,2026-03-11T21:44:00Z,direct,dental,378,0.7,follow_up
+L0128,2026-01-31T00:39:00Z,maps,insurance,138,0.3,not_qualified
+L0129,2026-01-12T22:31:00Z,direct,dental,386,0.53,follow_up
+L0130,2026-02-10T01:48:00Z,referral,legal,334,0.5,follow_up
+L0131,2026-01-09T07:35:00Z,maps,dental,539,0.82,booked
+L0132,2026-03-06T12:39:00Z,search,dental,315,0.46,follow_up
+L0133,2026-01-22T03:33:00Z,maps,home services,275,0.42,follow_up
+L0134,2026-02-20T14:55:00Z,social,insurance,197,0.33,not_qualified
+L0135,2026-01-04T17:45:00Z,maps,dental,584,0.86,booked
+L0136,2026-03-10T01:48:00Z,social,insurance,151,0.37,not_qualified
+L0137,2026-01-21T13:02:00Z,social,dental,129,0.35,not_qualified
+L0138,2026-03-07T03:29:00Z,search,dental,446,0.7,follow_up
+L0139,2026-03-31T23:57:00Z,direct,dental,47,0.12,not_qualified
+L0140,2026-01-12T01:29:00Z,social,legal,104,0.28,not_qualified
+L0141,2026-03-25T13:13:00Z,direct,legal,312,0.45,follow_up
+L0142,2026-02-18T14:08:00Z,maps,auto repair,216,0.38,not_qualified
+L0143,2026-01-24T06:19:00Z,direct,legal,390,0.64,follow_up
+L0144,2026-03-04T07:56:00Z,maps,home services,138,0.23,not_qualified
+L0145,2026-01-16T12:20:00Z,direct,home services,67,0.17,not_qualified
+L0146,2026-03-22T23:15:00Z,search,home services,264,0.46,follow_up
+L0147,2026-01-11T13:42:00Z,search,insurance,94,0.22,not_qualified
+L0148,2026-01-17T12:49:00Z,referral,legal,502,0.74,booked
+L0149,2026-01-17T00:44:00Z,referral,auto repair,470,0.82,booked
+L0150,2026-01-18T20:09:00Z,search,auto repair,35,0.19,not_qualified
+L0151,2026-03-19T22:26:00Z,social,dental,170,0.24,not_qualified
+L0152,2026-02-17T18:11:00Z,referral,legal,541,0.78,booked
+L0153,2026-03-27T19:50:00Z,maps,auto repair,87,0.21,not_qualified
+L0154,2026-03-03T03:02:00Z,direct,legal,516,0.8,booked
+L0155,2026-03-27T03:07:00Z,maps,insurance,174,0.25,not_qualified
+L0156,2026-03-10T18:45:00Z,direct,insurance,309,0.57,follow_up
+L0157,2026-02-17T09:12:00Z,social,insurance,233,0.43,follow_up
+L0158,2026-03-15T13:31:00Z,referral,insurance,447,0.64,follow_up
+L0159,2026-02-07T07:51:00Z,maps,legal,381,0.57,follow_up
+L0160,2026-02-08T00:29:00Z,search,dental,533,0.74,booked
+L0161,2026-03-15T20:09:00Z,referral,insurance,151,0.31,not_qualified
+L0162,2026-01-19T02:20:00Z,search,dental,172,0.32,not_qualified
+L0163,2026-03-03T09:05:00Z,direct,insurance,576,0.86,booked
+L0164,2026-01-02T01:20:00Z,referral,home services,320,0.59,follow_up
+L0165,2026-03-16T08:18:00Z,direct,legal,129,0.24,not_qualified
+L0166,2026-03-07T21:41:00Z,maps,legal,104,0.22,not_qualified
+L0167,2026-01-25T09:49:00Z,referral,dental,34,0.2,not_qualified
+L0168,2026-02-08T11:05:00Z,referral,home services,1,0.01,not_qualified
+L0169,2026-03-25T06:16:00Z,social,dental,217,0.49,follow_up
+L0170,2026-03-20T07:25:00Z,referral,home services,243,0.39,not_qualified
+L0171,2026-03-18T20:04:00Z,maps,home services,293,0.57,follow_up
+L0172,2026-03-03T14:38:00Z,direct,legal,252,0.42,follow_up
+L0173,2026-02-13T18:13:00Z,search,legal,352,0.52,follow_up
+L0174,2026-02-20T14:47:00Z,maps,auto repair,195,0.42,follow_up
+L0175,2026-03-10T22:45:00Z,search,legal,13,0.13,not_qualified
+L0176,2026-02-28T13:18:00Z,social,insurance,169,0.37,not_qualified
+L0177,2026-03-06T01:01:00Z,social,auto repair,365,0.68,follow_up
+L0178,2026-02-02T03:35:00Z,referral,auto repair,278,0.38,not_qualified
+L0179,2026-02-15T14:19:00Z,social,legal,139,0.31,not_qualified
+L0180,2026-03-25T04:08:00Z,maps,auto repair,421,0.68,follow_up
+L0181,2026-02-16T23:29:00Z,direct,auto repair,274,0.53,follow_up
+L0182,2026-02-05T16:34:00Z,referral,auto repair,331,0.45,follow_up
+L0183,2026-02-01T23:16:00Z,maps,home services,112,0.33,not_qualified
+L0184,2026-03-27T17:13:00Z,social,insurance,294,0.47,follow_up
+L0185,2026-02-08T09:15:00Z,referral,insurance,16,0.2,not_qualified
+L0186,2026-01-04T23:59:00Z,referral,legal,543,0.85,booked
+L0187,2026-02-26T00:59:00Z,social,insurance,456,0.62,follow_up
+L0188,2026-01-12T18:51:00Z,maps,dental,328,0.53,follow_up
+L0189,2026-01-09T07:09:00Z,social,legal,569,0.9,booked
+L0190,2026-03-24T08:16:00Z,search,insurance,590,0.98,booked
+L0191,2026-01-03T20:37:00Z,maps,legal,498,0.7,follow_up
+L0192,2026-02-08T05:58:00Z,referral,dental,230,0.49,follow_up
+L0193,2026-01-27T13:26:00Z,referral,insurance,331,0.53,follow_up
+L0194,2026-03-05T02:07:00Z,search,insurance,25,0.09,not_qualified
+L0195,2026-01-03T06:00:00Z,search,dental,5,0.16,not_qualified
+L0196,2026-03-13T20:10:00Z,search,legal,62,0.19,not_qualified
+L0197,2026-01-14T09:22:00Z,maps,legal,425,0.69,follow_up
+L0198,2026-02-25T11:19:00Z,referral,auto repair,65,0.24,not_qualified
+L0199,2026-02-01T03:37:00Z,referral,insurance,137,0.3,not_qualified
+L0200,2026-02-25T05:41:00Z,direct,legal,215,0.4,not_qualified

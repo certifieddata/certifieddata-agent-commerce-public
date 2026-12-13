@@ -1,0 +1,30 @@
+{
+  "note": "Synthetic sample data made by CertifiedData's own code from a fixed seed. No real people, businesses or IPs. Free to use; not certified and not for sale.",
+  "generator": "rig/agent-acceptance/datasets/generate.mjs",
+  "datasets": [
+    {
+      "slug": "synthetic-call-leads",
+      "title": "Synthetic marketing call leads (CallWorth-style test data)",
+      "describe": "Made-up inbound call leads for testing call-tracking and lead-scoring tools.",
+      "file": "synthetic-call-leads.csv",
+      "sha256": "7661db649bc4455390440e35bb9d1358a4f80d8105c78a2f7bea4895f6b44bff",
+      "rows": 200
+    },
+    {
+      "slug": "synthetic-sports-predictions",
+      "title": "Synthetic sports prediction records (V8 Predicts-style test data)",
+      "describe": "Made-up games, model probabilities and outcomes for testing prediction receipts. V8 Predicts is CertifiedData's internal evidence test bed.",
+      "file": "synthetic-sports-predictions.csv",
+      "sha256": "dab245557ee070bdb8ce0ac6b86d679d4b60a804fa8819fb477772fc6abc1df8",
+      "rows": 200
+    },
+    {
+      "slug": "synthetic-security-events",
+      "title": "Synthetic login and fraud-signal events",
+      "describe": "Made-up authentication events for testing fraud and abuse detection. IPs come only from the documentation ranges (RFC 5737).",
+      "file": "synthetic-security-events.csv",
+      "sha256": "4a5b70f82fb6e2f08f59deac6d2d84d2a289a4eb610ce57d3124d0360bbd988c",
+      "rows": 300
+    }
+  ]
+}

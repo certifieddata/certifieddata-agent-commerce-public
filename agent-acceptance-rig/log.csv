@@ -1,0 +1,2 @@
+date,mode,overall,dataset,amount_usd,tx_hash,basescan_url,receipt_id,cdr_record_id,verification,replay,result_url
+2026-12-13T19:24:31.429Z,dry_run,dry_run_pass,tiny-card-transactions 1.0.0,,,,,6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40,not run (dry run),not run (dry run),https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T19-24-28Z-49152914125/result.json
