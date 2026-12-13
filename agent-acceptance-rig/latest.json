@@ -1,36 +1,41 @@
 {
-  "run_id": "2026-12-13T19-24-28Z-49152914125",
-  "started_at": "2026-12-13T19:24:28.150Z",
-  "finished_at": "2026-12-13T19:24:31.429Z",
+  "run_id": "2026-12-13T20-02-22Z-49156923279",
+  "started_at": "2026-12-13T20:02:22.348Z",
+  "finished_at": "2026-12-13T20:02:24.939Z",
   "mode": "dry_run",
   "overall": "dry_run_pass",
+  "product": {
+    "slug": "synthetic-sports-predictions-dataset-v1",
+    "title": "Synthetic Sports Predictions and Outcomes (100k rows)",
+    "url": "https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1"
+  },
   "dataset": {
-    "name": "tiny-card-transactions",
-    "version": "1.0.0"
+    "name": "synthetic-sports-predictions-dataset-v1",
+    "version": "sha256-687f928f4656"
   },
   "amount_usd": null,
   "network": "eip155:8453",
   "tx_hash": null,
   "basescan_url": null,
   "receipt_id": null,
-  "cdr_record_id": "6f0c2a1e-4b7d-4c3a-9e15-2d8b7a6c5f40",
-  "cdr_record_sha256": "13945cf4763c6574307a4ca795a2a3e4224bf9ce5269f617d80cd7d0b4c7d7eb",
+  "cdr_record_id": "f73df68a-010f-405c-921b-e5d9963d647a",
+  "cdr_record_sha256": "6aa4798796c8b89cb39e8f64c303698424e1cba6b9f25aaa3504dbc7e51a14e3",
   "verification": "not run (dry run)",
   "replay": "not run (dry run)",
   "checks": {
-    "passed": 19,
+    "passed": 21,
     "failed": 0,
     "skipped": 9
   },
   "files": {
-    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T19-24-28Z-49152914125/result.json",
-    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T19-24-28Z-49152914125/report.html",
-    "cast": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T19-24-28Z-49152914125/terminal.cast",
-    "video_mp4": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T19-24-28Z-49152914125/run.mp4",
-    "video_gif": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T19-24-28Z-49152914125/run.gif"
+    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T20-02-22Z-49156923279/result.json",
+    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T20-02-22Z-49156923279/report.html",
+    "cast": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T20-02-22Z-49156923279/terminal.cast",
+    "video_mp4": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T20-02-22Z-49156923279/run.mp4",
+    "video_gif": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-13T20-02-22Z-49156923279/run.gif"
   },
-  "result_sha256": "eba1e273fbb819935b79d6153009f7f6867c4102f2a3b69c32f43e2a9624ae84",
-  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/49152914125",
-  "prev_entry_sha256": null,
-  "entry_sha256": "7b18d6586035ad29684ddbf82273cf04e95eb9862367a8b72a26cc4a951cfecf"
+  "result_sha256": "097958dcbb4b059753d471618b12ad7462a7ec18e685d28558f606de93c56b03",
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/49156923279",
+  "prev_entry_sha256": "7b18d6586035ad29684ddbf82273cf04e95eb9862367a8b72a26cc4a951cfecf",
+  "entry_sha256": "6a6ff4652fd10e2ee04c7497bf70c0e9fbecc4b20c3564768886a692b1665337"
 }
