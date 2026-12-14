@@ -5,7 +5,9 @@
   "description": "Internal self-test that buys CertifiedData's $0.05 x402 dataset demo and publishes checkable proof.",
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "rig": "node run.mjs",
     "rig:dry": "RIG_MODE=dry_run node run.mjs",
@@ -15,6 +17,7 @@
     "@certifieddata/verify": "0.3.4",
     "@x402/core": "2.34.0",
     "@x402/evm": "2.34.0",
+    "mppx": "0.22.12",
     "viem": "2.58.13"
   },
   "optionalDependencies": {

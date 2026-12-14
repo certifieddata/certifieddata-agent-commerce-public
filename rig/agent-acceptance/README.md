@@ -57,12 +57,37 @@ delivery is not tonight's product.
 - Cost: $0.05 USDC per paid run (about $1.55 a month nightly). Coinbase's facilitator pays gas, so the
   payer wallet needs USDC on Base only, no ETH.
 
+## Stripe leg (MPP, cards through Stripe)
+
+CertifiedData accepts two ways to pay: x402 (USDC on Base, through Coinbase's facilitator) and Stripe's
+Machine Payments Protocol (MPP, a card through a Stripe Shared Payment Token). After the x402 run,
+stripe-run.mjs checks the Stripe path for the same night's dataset and publishes its own log row with
+rail stripe_mpp. The x402 rows carry rail x402_base (older rows have no rail field and were all x402).
+
+The $0.05 previews stay x402 only: Stripe's card minimum is 0.50 USD. Over Stripe an agent buys the full
+dataset at the listing price with POST /api/machine/datasets/SLUG/purchase.
+
+| # | Check | How |
+|---|---|---|
+| 1 | Discovery | /api/machine/catalog names Stripe and the purchase route; /openapi.json has x-payment-info on it; the listing price is 0.50 USD or more |
+| 2 | Challenge | the unpaid purchase gets 402 with WWW-Authenticate: Payment (method stripe, intent charge) for the listing price in USD |
+| 3 | Payment | Stripe test mode only: a test Shared Payment Token for Stripe's test card; the server answers 200, sandbox: true, with a Payment-Receipt header |
+| 4 | Signed receipt | live purchases only (a test charge delivers nothing and carries no receipt, by design), so it is a skip here |
+| 5 | Replay protection | the same credential again returns the stored response with X-CD-Order-Replayed: true; order recovery returns the order; the credential is refused for another dataset |
+| 6 | Log row | the run's own hash-chained row, rail stripe_mpp |
+| – | Buyer receipt badge | not built for Stripe yet, so it is a skip that says so |
+
+It never spends money. It pays only when the server is in its Stripe sandbox and RIG_STRIPE_TEST_SECRET_KEY
+is set. If the server is in live mode the rig checks the challenge and stops there, unpaid. While Stripe
+machine payments are switched off on the server, the challenge and payment steps are skips with that reason.
+
 ## Secrets (repository, or the agent-acceptance-rig environment)
 
 | Secret | What |
 |---|---|
 | RIG_PAYER_PRIVATE_KEY | private key of a dedicated payer wallet on Base. Not the merchant wallet. Without it the rig runs dry. |
 | RIG_EXPECTED_PAYTO | the merchant receiving address the 402 must name. Compared, never printed or committed. |
+| RIG_STRIPE_TEST_SECRET_KEY | optional. An sk_test_ key from the same Stripe sandbox the server's STRIPE_PROFILE_ID belongs to. Lets the Stripe leg make a test-mode payment. A live key is refused. |
 
 ## Outputs (branch rig-results, folder agent-acceptance-rig/)
 

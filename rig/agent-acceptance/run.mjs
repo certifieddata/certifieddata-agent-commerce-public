@@ -81,7 +81,7 @@ if (keys && advertised) {
 }
 
 // 2-7. Paid path
-let summaryExtra = { tx_hash: null, receipt_id: null, verification: "not run (dry run)", replay: "not run (dry run)" };
+let summaryExtra = { tx_hash: null, receipt_id: null, buyer_receipt_id: null, verification: "not run (dry run)", replay: "not run (dry run)" };
 let realHeader = null;
 let receiptDoc = null;
 if (!wantPaid) {
@@ -112,6 +112,9 @@ if (!wantPaid) {
       const tx = settled.tx;
       summaryExtra.tx_hash = tx;
       summaryExtra.receipt_id = first.body?.receipt?.receipt_id ?? null;
+      // The public, address-free buyer receipt the server issues for every settled mainnet purchase (when stored).
+      const pub = first.body?.public_receipt;
+      summaryExtra.buyer_receipt_id = pub?.stored && /^x402-rcpt-[0-9a-f]{32}$/.test(pub.receipt_id ?? "") ? pub.receipt_id : null;
       if (first.body?.receipt) receiptDoc = { product: first.body.product, receipt: first.body.receipt, payment: first.body.payment, cdr_record: first.body.cdr, public_keys_url: first.body.public_keys_url, verify: first.body.verify };
       const gotSlug = first.body?.product?.dataset_slug;
       add(check("delivery.product", "The delivery is tonight's product", gotSlug === product.slug ? "pass" : "fail", gotSlug ?? "no product in the response"));
@@ -162,6 +165,7 @@ const info = v.cdrInfo;
 let result = {
   schema: RESULT_SCHEMA,
   run_id: runId,
+  rail: "x402_base",
   framing: FRAMING,
   started_at: startedAt,
   finished_at: new Date().toISOString(),
@@ -171,12 +175,14 @@ let result = {
   expected: { network: EXPECT.network, amount_atomic: EXPECT.amountAtomic, asset: EXPECT.asset, merchant: "compared against a secret; not published by the rig" },
   summary: {
     overall, passed, failed, skipped,
+    rail: "x402_base",
     product: { slug: product.slug, title: product.title, url: product.url },
     dataset: info ? { name: info.dataset?.name, version: info.dataset?.version } : null,
     amount_usd: paidRan ? EXPECT.amountUsd : null,
     network: EXPECT.network,
     tx_hash: summaryExtra.tx_hash,
     receipt_id: summaryExtra.receipt_id,
+    buyer_receipt_id: summaryExtra.buyer_receipt_id,
     cdr_record_id: info?.record_id ?? null,
     cdr_record_sha256: info?.record_sha256 ?? null,
     verification: summaryExtra.verification,
