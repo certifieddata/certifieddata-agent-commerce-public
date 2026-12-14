@@ -6,8 +6,11 @@ import { sha256Hex, stableStringify } from "./util.mjs";
 export const LOG_SCHEMA = "certifieddata.agent-acceptance-rig.log.v1";
 export const RESULT_SCHEMA = "certifieddata.agent-acceptance-rig.result.v1";
 export const KEEP_VIDEOS = 30;
+// How the run paid. Runs before the Stripe leg (Dec 13, 2026) have no rail field and were all x402 on Base.
+export const RAIL_X402 = "x402_base";
+export const RAIL_STRIPE = "stripe_mpp";
 
-export const CSV_COLUMNS = ["date", "mode", "overall", "product", "product_url", "dataset", "amount_usd", "tx_hash", "basescan_url", "receipt_id", "cdr_record_id", "verification", "replay", "result_url"];
+export const CSV_COLUMNS = ["date", "mode", "overall", "product", "product_url", "dataset", "amount_usd", "tx_hash", "basescan_url", "receipt_id", "cdr_record_id", "verification", "replay", "result_url", "rail", "buyer_receipt_id"];
 
 const csvCell = (v) => {
   const s = v === null || v === undefined ? "" : String(v);
@@ -17,7 +20,7 @@ const csvCell = (v) => {
 };
 
 export function toCsv(entries) {
-  const rows = entries.map((e) => [e.finished_at, e.mode, e.overall, e.product?.title ?? "", e.product?.url ?? "", e.dataset ? e.dataset.name + " " + e.dataset.version : "", e.amount_usd, e.tx_hash, e.basescan_url, e.receipt_id, e.cdr_record_id, e.verification, e.replay, e.files?.result]);
+  const rows = entries.map((e) => [e.finished_at, e.mode, e.overall, e.product?.title ?? "", e.product?.url ?? "", e.dataset ? e.dataset.name + " " + e.dataset.version : "", e.amount_usd, e.tx_hash, e.basescan_url, e.receipt_id, e.cdr_record_id, e.verification, e.replay, e.files?.result, e.rail ?? RAIL_X402, e.buyer_receipt_id ?? null]);
   return [CSV_COLUMNS, ...rows].map((r) => r.map(csvCell).join(",")).join("\n") + "\n";
 }
 
@@ -61,6 +64,7 @@ export function publishRun(dir, result, artifacts = {}) {
   const s = result.summary;
   const entry = {
     run_id: result.run_id,
+    rail: s.rail ?? result.rail ?? RAIL_X402,
     started_at: result.started_at,
     finished_at: result.finished_at,
     mode: result.mode,
@@ -72,6 +76,7 @@ export function publishRun(dir, result, artifacts = {}) {
     tx_hash: s.tx_hash,
     basescan_url: s.tx_hash ? "https://basescan.org/tx/" + s.tx_hash : null,
     receipt_id: s.receipt_id,
+    buyer_receipt_id: s.buyer_receipt_id ?? null,
     cdr_record_id: s.cdr_record_id,
     cdr_record_sha256: s.cdr_record_sha256,
     verification: s.verification,

@@ -19,7 +19,7 @@ export function reportHtml(result) {
     "tr{opacity:0;animation:in .35s forwards}tr.pass td:first-child{color:#1a7f37;font-weight:700}tr.fail td:first-child{color:#c62828;font-weight:700}tr.skip td:first-child{color:#888}" +
     "@keyframes in{to{opacity:1}}.big{font-size:18px;margin-top:14px;opacity:0;animation:in .4s forwards;animation-delay:" + (0.8 + result.checks.length * 0.45).toFixed(2) + "s}" +
     "</style></head><body><h1>CertifiedData agent acceptance rig</h1>" +
-    '<p class="sub">Run ' + esc(result.run_id) + " · " + esc(result.mode === "paid" ? "paid run, $0.05 USDC on Base" : "dry run, nothing signed or paid") + " · " + esc(result.finished_at) + "</p>" +
+    '<p class="sub">Run ' + esc(result.run_id) + " · " + esc(result.rail === "stripe_mpp" ? (result.mode === "test_mode" ? "Stripe leg, test mode, no real money" : "Stripe leg, dry run, nothing paid") : result.mode === "paid" ? "paid run, $0.05 USDC on Base" : "dry run, nothing signed or paid") + " · " + esc(result.finished_at) + "</p>" +
     '<p class="note">' + esc(FRAMING) + "</p><table>" + rows + "</table>" +
     '<p class="big"><strong>' + esc(s.overall.replace(/_/g, " ").toUpperCase()) + "</strong> · " + s.passed + " passed, " + s.failed + " failed, " + s.skipped + " skipped" +
     (s.tx_hash ? " · tx " + esc(s.tx_hash.slice(0, 18)) + "…" : "") + "</p></body></html>";

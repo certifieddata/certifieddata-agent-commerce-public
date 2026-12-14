@@ -80,25 +80,41 @@ jobs:
           RIG_EXPECTED_PAYTO: ${{ secrets.RIG_EXPECTED_PAYTO }}
         run: node run.mjs
 
-      - name: Sign the result (GitHub artifact attestation)
-        if: steps.rig.outputs.result_path != ''
+      # Stripe leg (MPP, cards through Stripe). Never spends money: it pays only in Stripe test mode,
+      # when the server runs its Stripe sandbox and RIG_STRIPE_TEST_SECRET_KEY (sk_test_) is set.
+      # Publishes its own row (rail stripe_mpp) to the same log.
+      - name: Run the Stripe leg
+        id: stripe
+        continue-on-error: true
+        env:
+          RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
+          RIG_MODE: ${{ inputs.mode || 'auto' }}
+          RIG_PRODUCT: ${{ inputs.product || 'auto' }}
+          RIG_STRIPE_TEST_SECRET_KEY: ${{ secrets.RIG_STRIPE_TEST_SECRET_KEY }}
+        run: node stripe-run.mjs
+
+      - name: Sign the results (GitHub artifact attestation)
+        if: steps.rig.outputs.result_path != '' || steps.stripe.outputs.result_path != ''
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: ${{ steps.rig.outputs.result_path }}
+          subject-path: |
+            ${{ steps.rig.outputs.result_path }}
+            ${{ steps.stripe.outputs.result_path }}
 
       - name: Publish to rig-results
-        if: steps.rig.outputs.run_id != ''
+        if: steps.rig.outputs.run_id != '' || steps.stripe.outputs.run_id != ''
         working-directory: results
         env:
           RUN_ID: ${{ steps.rig.outputs.run_id }}
           OVERALL: ${{ steps.rig.outputs.overall }}
+          STRIPE_OVERALL: ${{ steps.stripe.outputs.overall }}
         run: |
           git config user.name "certifieddata-acceptance-rig"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "rig: run $RUN_ID ($OVERALL)"
+          git commit -m "rig: run $RUN_ID ($OVERALL; stripe leg $STRIPE_OVERALL)"
           git push origin rig-results
 
       - name: Fail the job when a check failed
-        if: steps.rig.outcome != 'success'
+        if: steps.rig.outcome != 'success' || steps.stripe.outcome != 'success'
         run: exit 1

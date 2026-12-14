@@ -29,3 +29,7 @@ jobs:
           RIG_NO_VIDEO: "1"
           RESULTS_DIR: ${{ runner.temp }}/rig
         run: node run.mjs
+      - name: Stripe leg against the live endpoint (no Stripe key, so it never pays)
+        env:
+          RESULTS_DIR: ${{ runner.temp }}/rig
+        run: node stripe-run.mjs
