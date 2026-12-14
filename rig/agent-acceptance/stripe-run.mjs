@@ -22,7 +22,7 @@ const product = selectProduct(env);
 const otherProduct = PRODUCTS[(PRODUCTS.indexOf(product) + 1) % PRODUCTS.length];
 const checks = [];
 const add = (rows) => { for (const r of [].concat(rows)) { checks.push(r); log((r.status === "pass" ? "✓ " : r.status === "fail" ? "✗ " : "– ") + r.name + (r.detail ? "  · " + r.detail : "")); } };
-const PAY_STEPS = ["stripe.payment", "stripe.receipt_signature", "stripe.replay", "stripe.recover", "stripe.cross_route"];
+const PAY_STEPS = ["stripe.payment", "stripe.receipt_signature", "stripe.replay", "stripe.recover", "stripe.cross_route", "stripe.buyer_receipt"];
 
 log("CertifiedData agent acceptance rig · Stripe leg · run " + runId);
 log(FRAMING);
@@ -55,7 +55,6 @@ if (env.RIG_MODE === "dry_run") {
     }
   }
 }
-add(skipRows(["stripe.buyer_receipt"], "not built yet: public buyer receipts and badges are issued for settled x402 purchases only so far"));
 
 const passed = checks.filter((c) => c.status === "pass").length;
 const failed = checks.filter((c) => c.status === "fail").length;

@@ -4,7 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Challenge } from "mppx";
-import { checkChallenge, parseStripeChallenge, payTestMode, skipRows, testTokenFactory, STRIPE_STEPS, purchasePath } from "../lib/stripe.mjs";
+import { checkBuyerReceiptFields, checkChallenge, parseStripeChallenge, payTestMode, skipRows, testTokenFactory, STRIPE_STEPS, purchasePath } from "../lib/stripe.mjs";
 import { publishRun, readLog, verifyChain, toCsv, RAIL_STRIPE, RAIL_X402 } from "../lib/publish.mjs";
 
 const challengeHeader = (amount = "4900", livemode = false) => Challenge.serialize(Challenge.from({
@@ -41,7 +41,7 @@ test("the token factory only takes a test key", () => {
 test("test-mode payment: pays once, replay returns the stored body, recover works, cross-route refused", async () => {
   const calls = [];
   let paid = 0;
-  const body = { ok: true, sandbox: true, delivered: null, order: { order_id: "mpo_test", status: "fulfilled" } };
+  const body = { ok: true, sandbox: true, delivered: null, buyer_receipt: { sandbox: true, stored: false, rail: "stripe_mpp" }, order: { order_id: "mpo_test", status: "fulfilled" } };
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
     const auth = new Headers(init.headers).get("authorization");
@@ -54,7 +54,7 @@ test("test-mode payment: pays once, replay returns the stored body, recover work
   const init = { method: "POST", headers: { "content-type": "application/json" }, body: "{}" };
   const p = await payTestMode({ slug: "synthetic-call-leads-dataset-v1", otherSlug: "synthetic-sports-predictions-dataset-v1", challengeRes: res402(), init, fetchImpl, tokenFactory: async () => "spt_test_rig" });
   assert.deepEqual(p.rows.map((r) => [r.id, r.status]), [
-    ["stripe.payment", "pass"], ["stripe.receipt_signature", "skip"], ["stripe.replay", "pass"], ["stripe.recover", "pass"], ["stripe.cross_route", "pass"],
+    ["stripe.payment", "pass"], ["stripe.receipt_signature", "skip"], ["stripe.replay", "pass"], ["stripe.recover", "pass"], ["stripe.cross_route", "pass"], ["stripe.buyer_receipt", "pass"],
   ]);
   assert.ok(calls.every(([, , auth]) => auth), "every paid call carries the credential");
   assert.equal(calls.filter(([, path]) => path === purchasePath("synthetic-call-leads-dataset-v1")).length, 2);
@@ -77,4 +77,19 @@ test("log rows carry a rail; old rows default to x402 in the CSV", () => {
   assert.ok(verifyChain(log.runs).ok);
   const legacy = { ...log.runs[1] }; delete legacy.rail;
   assert.match(toCsv([legacy]).split("\n")[1], /,x402_base,$/);
+});
+
+test("buyer receipt fields: a sandbox response is marked and has no public receipt; a live one has a stored receipt and badge", () => {
+  const id = "x402-rcpt-" + "a".repeat(32);
+  assert.equal(checkBuyerReceiptFields({ sandbox: true, buyer_receipt: { sandbox: true, stored: false } }).ok, true);
+  assert.equal(checkBuyerReceiptFields({ sandbox: true }).ok, false, "unmarked sandbox response");
+  assert.equal(checkBuyerReceiptFields({ sandbox: true, buyer_receipt: { sandbox: true, stored: false }, public_receipt: { receipt_id: id } }).ok, false, "sandbox must not carry a receipt");
+  assert.equal(checkBuyerReceiptFields({ sandbox: true, buyer_receipt: { sandbox: true, stored: false }, note: id }).ok, false);
+  const live = { public_receipt: { receipt_id: id, rail: "stripe_mpp", signature_alg: "Ed25519", stored: true },
+    receipt_badge: { badge_url: "https://certifieddata.io/x402-receipt/" + id + "/badge.svg", verify_url: "https://certifieddata.io/x402-receipt/" + id + "?ref=receipt-badge" } };
+  assert.equal(checkBuyerReceiptFields(live).ok, true);
+  assert.equal(checkBuyerReceiptFields({ ...live, public_receipt: { ...live.public_receipt, stored: false } }).ok, false);
+  assert.equal(checkBuyerReceiptFields({ ...live, public_receipt: { ...live.public_receipt, ref: "pi_3Qabcdefgh" } }).ok, false, "a Stripe id must never show");
+  assert.equal(checkBuyerReceiptFields({ ...live, receipt_badge: undefined }).ok, false);
+  assert.equal(checkBuyerReceiptFields(null).ok, false);
 });
