@@ -37,7 +37,7 @@ export const STRIPE_STEPS = [
   ["stripe.replay", "Replaying the same credential returns the stored response, with no second charge"],
   ["stripe.recover", "Order recovery with the same credential returns the order"],
   ["stripe.cross_route", "The same credential is refused for a different dataset"],
-  ["stripe.buyer_receipt", "A public buyer receipt and badge are issued for the purchase"],
+  ["stripe.buyer_receipt", "The buyer receipt fields are right: a sandbox purchase is marked and gets no public receipt (a live one gets a signed receipt and badge)"],
 ];
 
 export const skipRows = (ids, why) => STRIPE_STEPS.filter(([id]) => ids.includes(id)).map(([id, name]) => check(id, name, "skip", why));
@@ -120,6 +120,33 @@ export function testTokenFactory(secretKey, fetchImpl = fetch) {
   };
 }
 
+const RECEIPT_ID = /^x402-rcpt-[0-9a-f]{32}$/;
+
+/**
+ * The buyer receipt fields of one Stripe purchase response. A sandbox (test mode) purchase must say so and carry no public
+ * receipt, no stored row and no badge. A live one (the rig never pays live; this is here so the same check can read a live
+ * response) must carry a stored Ed25519 receipt on the stripe_mpp rail and a badge on certifieddata.io, with no Stripe ids.
+ */
+export function checkBuyerReceiptFields(body) {
+  if (!body || typeof body !== "object") return { ok: false, detail: "no response body" };
+  const text = JSON.stringify(body);
+  if (body.sandbox === true) {
+    const b = body.buyer_receipt;
+    const marked = b?.sandbox === true && b?.stored === false;
+    const none = !body.public_receipt && !body.receipt_badge && !/x402-rcpt-/.test(text);
+    return { ok: marked && none, detail: marked && none ? "sandbox: marked, no public receipt, no badge" : "sandbox response " + (marked ? "carries" : "is missing the marker, or carries") + " a public receipt" };
+  }
+  const r = body.public_receipt;
+  const bd = body.receipt_badge;
+  const shown = JSON.stringify({ r, bd });
+  const good =
+    RECEIPT_ID.test(r?.receipt_id ?? "") && r?.rail === "stripe_mpp" && r?.signature_alg === "Ed25519" && r?.stored === true &&
+    typeof bd?.badge_url === "string" && bd.badge_url.startsWith("https://certifieddata.io/x402-receipt/" + r.receipt_id) &&
+    typeof bd?.verify_url === "string" && bd.verify_url.startsWith("https://certifieddata.io/x402-receipt/" + r.receipt_id) &&
+    !/\b(pi|pm|cus|ch|spt)_[A-Za-z0-9]{6,}|@/.test(shown);
+  return { ok: !!good, detail: good ? "live: signed receipt " + r.receipt_id + " and badge" : "live response is missing a stored receipt or badge, or shows a Stripe id" };
+}
+
 const stripVolatile = (b) => { if (!b || typeof b !== "object") return b; const { order, ...rest } = b; return { ...rest, order: order ? { ...order, replayed: undefined } : order }; };
 
 /**
@@ -150,6 +177,8 @@ export async function payTestMode({ slug, otherSlug, challengeRes, init, secretK
   const cross = await fetchImpl(new URL(purchasePath(otherSlug), ORIGIN), paidInit);
   const crossBody = await json(cross);
   rows.push(row("stripe.cross_route", cross.status >= 400 && cross.status < 500, "HTTP " + cross.status + (crossBody?.error ? " " + crossBody.error : "")));
+  const br = checkBuyerReceiptFields(firstBody);
+  rows.push(row("stripe.buyer_receipt", br.ok, br.detail));
   return { rows, credentialHash, orderId: typeof firstBody?.order?.order_id === "string" ? firstBody.order.order_id : null };
 }
 

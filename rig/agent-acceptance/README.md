@@ -75,7 +75,7 @@ dataset at the listing price with POST /api/machine/datasets/SLUG/purchase.
 | 4 | Signed receipt | live purchases only (a test charge delivers nothing and carries no receipt, by design), so it is a skip here |
 | 5 | Replay protection | the same credential again returns the stored response with X-CD-Order-Replayed: true; order recovery returns the order; the credential is refused for another dataset |
 | 6 | Log row | the run's own hash-chained row, rail stripe_mpp |
-| – | Buyer receipt badge | not built for Stripe yet, so it is a skip that says so |
+| 11 | Buyer receipt fields | Stripe test mode only: the sandbox response is marked (buyer_receipt.sandbox true, stored false) and carries no public receipt or badge. A live Stripe purchase gets a signed receipt and badge (rail stripe_mpp, Paid with: Stripe); the rig never pays live, so the live fields are covered by the platform's tests. Skipped while Stripe is off |
 
 It never spends money. It pays only when the server is in its Stripe sandbox and RIG_STRIPE_TEST_SECRET_KEY
 is set. If the server is in live mode the rig checks the challenge and stops there, unpaid. While Stripe
