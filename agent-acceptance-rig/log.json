@@ -1,10 +1,90 @@
 {
   "schema": "certifieddata.agent-acceptance-rig.log.v1",
   "framing": "Internal self-test run by CertifiedData against its own live endpoint, with its own test wallet. It is not independent adoption, not a customer purchase, and not a Transaction Zero or Standard Zero milestone.",
-  "generated_at": "2026-12-14T01:51:53.816Z",
+  "generated_at": "2026-12-14T09:29:27.009Z",
   "source_repo": "https://github.com/certifieddata/certifieddata-agent-commerce-public",
   "verify_signature": "gh attestation verify runs/<run_id>/result.json --repo certifieddata/certifieddata-agent-commerce-public",
   "runs": [
+    {
+      "run_id": "2026-12-14T09-29-26Z-stripe-49254531499",
+      "rail": "stripe_mpp",
+      "started_at": "2026-12-14T09:29:26.591Z",
+      "finished_at": "2026-12-14T09:29:27.009Z",
+      "mode": "dry_run",
+      "overall": "dry_run_pass",
+      "product": {
+        "slug": "synthetic-login-risk-dataset-v1",
+        "title": "Synthetic Login Risk Events (100k rows)",
+        "url": "https://certifieddata.io/artifacts/synthetic-login-risk-dataset-v1"
+      },
+      "dataset": null,
+      "amount_usd": null,
+      "network": null,
+      "tx_hash": null,
+      "basescan_url": null,
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "not run (Stripe off)",
+      "replay": "not run",
+      "checks": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 8
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-14T09-29-26Z-stripe-49254531499/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-14T09-29-26Z-stripe-49254531499/report.html"
+      },
+      "result_sha256": "b46ba7a4d1bca82579ca71dacc0f62ff34cfd9fad9ca80977b21e78f00a1704b",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/49254531499",
+      "prev_entry_sha256": "696ddd7bf0624119ea21f62436c760581be6c11d667fa1e734b1f658e4d2c477",
+      "entry_sha256": "dec646ece735c3c9cf13c66ce93ffffa88da2a94742714328ba9d76b53e510cc"
+    },
+    {
+      "run_id": "2026-12-14T09-29-02Z-49254531499",
+      "rail": "x402_base",
+      "started_at": "2026-12-14T09:29:02.859Z",
+      "finished_at": "2026-12-14T09:29:06.265Z",
+      "mode": "dry_run",
+      "overall": "dry_run_pass",
+      "product": {
+        "slug": "synthetic-login-risk-dataset-v1",
+        "title": "Synthetic Login Risk Events (100k rows)",
+        "url": "https://certifieddata.io/artifacts/synthetic-login-risk-dataset-v1"
+      },
+      "dataset": {
+        "name": "synthetic-login-risk-dataset-v1",
+        "version": "sha256-5bb37aff8d3b"
+      },
+      "amount_usd": null,
+      "network": "eip155:8453",
+      "tx_hash": null,
+      "basescan_url": null,
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": "26c2c81a-24a4-4859-8f13-ce5fb672ba6e",
+      "cdr_record_sha256": "468525898007764703ca05cd929f52b7949c1029880eb0d1c3abe5a5417dc973",
+      "verification": "not run (dry run)",
+      "replay": "not run (dry run)",
+      "checks": {
+        "passed": 21,
+        "failed": 0,
+        "skipped": 9
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-14T09-29-02Z-49254531499/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-14T09-29-02Z-49254531499/report.html",
+        "cast": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-14T09-29-02Z-49254531499/terminal.cast",
+        "video_mp4": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-14T09-29-02Z-49254531499/run.mp4",
+        "video_gif": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-14T09-29-02Z-49254531499/run.gif"
+      },
+      "result_sha256": "3118808947c9eb2346008fbc4b0f8e39595b57395084321dd9bd5563b6728270",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/49254531499",
+      "prev_entry_sha256": "9476358832516e87317551f47196ac609ff5f013c3e14662fe0ad5621bae803a",
+      "entry_sha256": "696ddd7bf0624119ea21f62436c760581be6c11d667fa1e734b1f658e4d2c477"
+    },
     {
       "run_id": "2026-12-14T01-51-53Z-stripe-49194387853",
       "rail": "stripe_mpp",
