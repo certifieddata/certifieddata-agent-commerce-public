@@ -44,7 +44,7 @@ Examples:
 ```json
 {
   "cdp:workflow_id": "wf_2026_04_06_001",
-  "cdp:source_system": "certifieddata-platform",
+  "cdp:source_system": "certifieddata",
   "cdp:policy_id": "pol_research_v2",
   "partner:invoice_ref": "INV-44821",
   "ext:erp_order_id": "ERP-56789"

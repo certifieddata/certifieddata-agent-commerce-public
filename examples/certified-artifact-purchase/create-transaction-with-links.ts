@@ -68,7 +68,7 @@ async function main() {
       decision_record_id: "dec_01HXZ80MCP6KNB8M3D0W1MSZV9",
       provenance_metadata: {
         "cdp:workflow_id": "wf_certified_purchase_001",
-        "cdp:source_system": "certifieddata-platform",
+        "cdp:source_system": "certifieddata",
         "partner:invoice_ref": "INV-2026-001",
       },
     },

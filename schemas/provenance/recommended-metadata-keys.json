@@ -6,7 +6,7 @@
       "description": "CertifiedData platform internal references",
       "keys": [
         { "key": "cdp:workflow_id", "description": "Platform workflow identifier", "example": "wf_abc123" },
-        { "key": "cdp:source_system", "description": "Originating system slug", "example": "certifieddata-platform" },
+        { "key": "cdp:source_system", "description": "Originating system slug", "example": "certifieddata" },
         { "key": "cdp:job_id", "description": "Background job identifier", "example": "job_xyz789" },
         { "key": "cdp:policy_id", "description": "Policy that authorized this transaction", "example": "pol_research_v2" },
         { "key": "cdp:session_id", "description": "Agent or user session identifier", "example": "sess_01HXZ..."},

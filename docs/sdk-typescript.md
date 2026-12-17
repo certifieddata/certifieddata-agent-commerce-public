@@ -69,7 +69,7 @@ await client.transactions.attachLinks(tx.id, {
   decision_record_id: "dec_01HXZ80MCP6KNB8M3D0W1MSZV9",
   provenance_metadata: {
     "cdp:workflow_id": "wf_123",
-    "cdp:source_system": "certifieddata-platform",
+    "cdp:source_system": "certifieddata",
   },
 });
 ```
