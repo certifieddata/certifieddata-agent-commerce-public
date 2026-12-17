@@ -8,7 +8,7 @@ Read the following docs in order:
 
 1. [IMPLEMENTATION_RULES.md](./IMPLEMENTATION_RULES.md) — build rules, ID prefixes, money/timestamp conventions
 2. [SOURCE_OF_TRUTH.md](./SOURCE_OF_TRUTH.md) — which file is canonical for each surface
-3. [PUBLIC_PRIVATE_BOUNDARY.md](./PUBLIC_PRIVATE_BOUNDARY.md) — what belongs here vs in the private platform
+3. [PUBLIC_PRIVATE_BOUNDARY.md](./PUBLIC_PRIVATE_BOUNDARY.md) — what this public repo contains
 
 ## Source-of-truth rule
 

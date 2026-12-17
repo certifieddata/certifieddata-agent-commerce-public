@@ -1,7 +1,7 @@
 // Stripe leg of the acceptance rig: the Machine Payments Protocol (MPP) path, cards through Stripe.
 //
 // CertifiedData sells full datasets to agents at the listing price with
-// POST /api/machine/datasets/<slug>/purchase (docs/commerce/machine-payments.md in certifieddata-platform).
+// POST /api/machine/datasets/<slug>/purchase (see the public OpenAPI contract and API docs).
 // This leg checks that path with the same evidence standard as the x402 leg: challenge, payment,
 // signed receipt, replay protection and a log row.
 //
