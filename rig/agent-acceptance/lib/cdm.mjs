@@ -12,8 +12,8 @@ import { b64json, check, fetchWithTimeout, sha256Hex } from "./util.mjs";
 export const CDM_ORIGIN = process.env.RIG_CDM_ORIGIN || "https://certifieddata.io";
 export const CDM_CATALOG_PATH = "/api/machine/catalog";
 export const CDM_KEYS_URL = "https://certifieddata.io/.well-known/signing-keys.json";
-export const CDM_VERIFIER_SOURCE = "vendored public evidence verifier sha256:b4279f9fb07586d8c019b0cba43c69ea803181f1e2a53a4fdbdebb974b65f1ed";
-import { verifyCdmInChild, readCdmKeys } from "./cdm-verify-child.mjs";
+import { CDM_VERIFIER_SHA256, verifyCdmInChild, readCdmKeys } from "./cdm-verify-child.mjs";
+export const CDM_VERIFIER_SOURCE = "vendored public evidence verifier sha256:" + CDM_VERIFIER_SHA256;
 
 // A price change must be chosen by the funded test operator, not learned from
 // an untrusted challenge. Keep the default at the previously approved price
@@ -40,7 +40,15 @@ export const CDM_PRODUCTS = Object.freeze({
   notarize: Object.freeze({ key: "notarize", id: "cdm_micro_notarization_v1", title: "Signed Micro Notarization", method: "POST", direct: "/api/cdm/notarize", stripe: "/api/cdm/stripe/notarize", kind: "delivered_document" }),
   attest: Object.freeze({ key: "attest", id: "cdm_action_attestation_v1", title: "Signed Action Attestation", method: "POST", direct: "/api/cdm/attest-action", stripe: "/api/cdm/stripe/attest-action", kind: "executed_task" }),
   dataset: Object.freeze({ key: "dataset", id: "cdm_micro_dataset_v1", title: "Micro Certified Dataset", method: "GET", direct: "/api/cdm/dataset", stripe: "/api/cdm/stripe/dataset", kind: "generated_dataset" }),
+  // Portable Consequential Evidence: the attestation SKU issued through the generic evidence route.
+  // It shares product id cdm_action_attestation_v1 and takes { kind, sha256 }. Not in the default order.
+  evidence: Object.freeze({ key: "evidence", id: "cdm_action_attestation_v1", title: "Portable Consequential Evidence", method: "POST", direct: "/api/cdm/evidence", stripe: "/api/cdm/stripe/evidence", kind: "research_report", portable: true }),
 });
+export const CDM_SELECTABLE_PRODUCTS = Object.freeze([...CDM_PRODUCT_ORDER, "evidence"]);
+/** Request body for a product: digest only, or the portable descriptor { kind, sha256 }. */
+export const cdmRequestBody = (productKey = "notarize") => cdmProduct(productKey).portable
+  ? { kind: cdmProduct(productKey).kind, sha256: cdmArtifactDigest() }
+  : { sha256: cdmArtifactDigest() };
 export function cdmProduct(productKey = "notarize") {
   const p = CDM_PRODUCTS[productKey];
   if (!p) throw new Error("unknown CDM product " + productKey);
@@ -78,9 +86,16 @@ export function checkCdmCatalog(cat, railKey, productKey = "notarize") {
   const rail = CDM_RAILS[railKey];
   const product = cdmProduct(productKey);
   const products = cat.json?.cdm?.products ?? [];
-  const p = products.find((x) => x.id === product.id);
-  const price = railKey === "stripe" ? p?.stripe_price_usd : p?.price_usd;
-  const payable = railKey === "stripe" ? p?.stripe_payable === true : p?.payable === true;
+  let p = products.find((x) => x.id === product.id);
+  let price = railKey === "stripe" ? p?.stripe_price_usd : p?.price_usd;
+  let payable = railKey === "stripe" ? p?.stripe_payable === true : p?.payable === true;
+  if (product.portable) {
+    // Listed under cdm.consequential_evidence with its own price and payable fields.
+    const ce = cat.json?.cdm?.consequential_evidence;
+    p = ce && ce.product_id === product.id ? ce : undefined;
+    price = railKey === "stripe" ? ce?.stripe_price_usd : ce?.direct_price_usd;
+    payable = railKey === "stripe" ? ce?.stripe_payable === true : ce?.direct_payable === true;
+  }
   const rows = [];
   rows.push(check("cdm.catalog", "Machine catalog lists " + product.title + " at " + rail.label, cat.status === 200 && p && price === rail.amountUsd ? "pass" : "fail",
     p ? "price " + price : "HTTP " + cat.status + ", product missing"));
@@ -89,7 +104,7 @@ export function checkCdmCatalog(cat, railKey, productKey = "notarize") {
 
 /** Unpaid POST with a valid digest. Returns paused (503), a challenge (402), or something else. */
 export async function fetchCdmChallenge(railKey, productKey = "notarize") {
-  const r = await post(cdmProductPath(railKey, productKey), { sha256: cdmArtifactDigest() }, {}, cdmProduct(productKey).method);
+  const r = await post(cdmProductPath(railKey, productKey), cdmRequestBody(productKey), {}, cdmProduct(productKey).method);
   const header = r.res.headers.get("payment-required");
   let fromHeader = null;
   try { fromHeader = header ? b64json(header) : null; } catch { /* malformed */ }
@@ -142,7 +157,8 @@ export async function signCdmHeader(client, paymentRequired) {
   return encodePaymentSignatureHeader(payload);
 }
 
-export async function paidCdmPost(railKey, header, body = { sha256: cdmArtifactDigest() }, productKey = "notarize") {
+export async function paidCdmPost(railKey, header, body = null, productKey = "notarize") {
+  body = body ?? cdmRequestBody(productKey);
   const r = await post(cdmProductPath(railKey, productKey), body, { "PAYMENT-SIGNATURE": header }, cdmProduct(productKey).method);
   let settlement = null;
   try { const h = r.res.headers.get("payment-response"); settlement = h ? decodePaymentResponseHeader(h) : null; } catch { /* reported */ }
