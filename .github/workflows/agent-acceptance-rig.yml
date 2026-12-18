@@ -30,6 +30,11 @@ on:
         type: choice
         options: ["2", "1"]
         default: "2"
+      cdm_products:
+        description: "which CDM products the CDM legs check: three (notarization, attestation, micro dataset) or evidence (Portable Consequential Evidence only)"
+        type: choice
+        options: [three, evidence]
+        default: three
 
 permissions:
   contents: read
@@ -115,6 +120,7 @@ jobs:
           RIG_MODE: ${{ inputs.cdm == 'pay' && 'auto' || 'dry_run' }}
           RIG_PAYER_PRIVATE_KEY: ${{ secrets.RIG_PAYER_PRIVATE_KEY }}
           RIG_EXPECTED_PAYTO: ${{ secrets.RIG_EXPECTED_PAYTO }}
+          RIG_CDM_PRODUCTS: ${{ inputs.cdm_products || 'three' }}
         run: node cdm-run.mjs
 
       - name: Run the CDM Stripe stablecoin legs (explicit expected price, three micro products)
@@ -127,6 +133,7 @@ jobs:
           RIG_PAYER_PRIVATE_KEY: ${{ secrets.RIG_PAYER_PRIVATE_KEY }}
           RIG_CDM_STRIPE_EXPECTED_PAYTO: ${{ secrets.RIG_CDM_STRIPE_EXPECTED_PAYTO }}
           RIG_CDM_STRIPE_PRICE_CENTS: ${{ inputs.cdm_stripe_price_cents || '2' }}
+          RIG_CDM_PRODUCTS: ${{ inputs.cdm_products || 'three' }}
         run: node cdm-run.mjs --stripe
 
       - name: Sign the results (GitHub artifact attestation)

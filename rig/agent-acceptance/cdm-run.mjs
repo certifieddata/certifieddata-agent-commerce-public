@@ -18,16 +18,17 @@ import { check, makeLog, redact } from "./lib/util.mjs";
 import { usdcBalance, waitForReceipt, usdcTransfers } from "./lib/onchain.mjs";
 import { publishRun, RESULT_SCHEMA } from "./lib/publish.mjs";
 import { reportHtml } from "./lib/media.mjs";
+import { hasPinnedCdmVerifier } from "./lib/cdm-verify-child.mjs";
 import {
-  CDM_ORIGIN, CDM_VERIFIER_SOURCE, CDM_RAILS, CDM_PRODUCT_ORDER, cdmProduct, cdmProductPath, cdmArtifactDigest, fetchCdmCatalog, checkCdmCatalog,
+  CDM_ORIGIN, CDM_VERIFIER_SOURCE, CDM_RAILS, CDM_PRODUCT_ORDER, CDM_SELECTABLE_PRODUCTS, cdmProduct, cdmRequestBody, cdmProductPath, cdmArtifactDigest, fetchCdmCatalog, checkCdmCatalog,
   fetchCdmChallenge, validateCdmChallenge, makeCdmClient, signCdmHeader, paidCdmPost, checkCdmSettled, checkCdmDelivery, verifyCdmEvidenceOffline, checkCdmReplay,
 } from "./lib/cdm.mjs";
 
 const env = process.env;
 const railKey = process.argv.includes("--stripe") ? "stripe" : "direct";
 const rail = CDM_RAILS[railKey];
-const only = process.argv.find((a) => a.startsWith("--product="))?.slice("--product=".length) ?? null;
-if (only && !CDM_PRODUCT_ORDER.includes(only)) { console.error("unknown --product " + only); process.exit(2); }
+const only = process.argv.find((a) => a.startsWith("--product="))?.slice("--product=".length) ?? (env.RIG_CDM_PRODUCTS === "evidence" ? "evidence" : null);
+if (only && !CDM_SELECTABLE_PRODUCTS.includes(only)) { console.error("unknown --product " + only); process.exit(2); }
 const products = only ? [only] : [...CDM_PRODUCT_ORDER];
 const { log } = makeLog();
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").replace(/-\d{3}Z$/, "Z");
@@ -76,7 +77,10 @@ async function runProduct(productKey) {
   const challengePayTo = ch?.paymentRequired?.accepts?.[0]?.payTo ?? null;
 
   let tx = null, evidenceDoc = null, verification = "not run", replayNote = "not run";
-  if (env.RIG_MODE === "dry_run") add(skipPaid("RIG_MODE=dry_run"));
+  const pinOk = hasPinnedCdmVerifier();
+  add(check("cdm.verifier.pin", "Local verifier bytes match the reviewed SHA-256 pin", pinOk ? "pass" : "fail", pinOk ? "pin matched" : "pin mismatch; no payment authorized"));
+  if (!pinOk) add(skipPaid("not paid: verifier integrity check failed"));
+  else if (env.RIG_MODE === "dry_run") add(skipPaid("RIG_MODE=dry_run"));
   else if (v.paused) add(skipPaid("not paid: CDM is paused on this rail"));
   else if (!v.requirement) add(skipPaid("not paid: the challenge failed validation, so nothing was signed"));
   else if (!c.payable) add(skipPaid("not paid: the catalog does not mark this rail payable"));
@@ -95,7 +99,7 @@ async function runProduct(productKey) {
         // A fresh client per product, so each purchase gets its own single authorization, capped at the rail price.
         const { client, authorizationsCreated } = makeCdmClient(account, railKey, expectedPayTo);
         const header = await signCdmHeader(client, ch.paymentRequired);
-        const first = await paidCdmPost(railKey, header, { sha256: cdmArtifactDigest() }, productKey);
+        const first = await paidCdmPost(railKey, header, cdmRequestBody(productKey), productKey);
         const settled = checkCdmSettled(first, productKey);
         add(settled.row);
         tx = settled.tx;
@@ -110,7 +114,7 @@ async function runProduct(productKey) {
           verification = off.status;
           add(off);
           if (first.body?.evidence) evidenceDoc = { evidence: first.body.evidence, share: first.body.share ?? null, ...(productKey === "dataset" && first.body?.dataset ? { dataset: first.body.dataset } : {}), note: "Internal self-test delivery. No payment header or receipt is stored here." };
-          const replay = await paidCdmPost(railKey, header, { sha256: cdmArtifactDigest() }, productKey);
+          const replay = await paidCdmPost(railKey, header, cdmRequestBody(productKey), productKey);
           const rr = checkCdmReplay(first, replay, tx);
           replayNote = rr.status;
           add(rr);

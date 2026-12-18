@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { verifyCdmInChild, readCdmKeys } from "../lib/cdm-verify-child.mjs";
+import { verifyCdmInChild, readCdmKeys, hasPinnedCdmVerifier, isPinnedCdmVerifier } from "../lib/cdm-verify-child.mjs";
+import { readFileSync } from "node:fs";
+import { spawnCredentialFreeNode } from "../lib/credential-free-node.mjs";
 
 const canon = x => Array.isArray(x) ? "[" + x.map(canon).join(",") + "]" : x && typeof x === "object" ? "{" + Object.keys(x).sort().map(k => JSON.stringify(k)+":"+canon(x[k])).join(",") + "}" : JSON.stringify(x);
 const sha = x => createHash("sha256").update(x).digest("hex");
@@ -27,4 +29,18 @@ test("registry is bounded data only and does not follow redirects", async () => 
   assert.deepEqual(data,{keys:[]});
   await assert.rejects(readCdmKeys("https://example.com/keys", async () => new Response("x".repeat(262145))), /too large/);
   await assert.rejects(readCdmKeys("https://example.com/keys", async () => new Response("export default 1")), SyntaxError);
+});
+
+test("reviewed verifier pin matches exact vendored bytes and rejects a mutation", () => {
+  const bytes = readFileSync(new URL("../lib/vendor/evidence-v1-verify.mjs", import.meta.url));
+  assert.equal(hasPinnedCdmVerifier(), true);
+  assert.equal(isPinnedCdmVerifier(bytes), true);
+  assert.equal(isPinnedCdmVerifier(Buffer.concat([bytes, Buffer.from("\n")])), false);
+});
+
+test("legacy verifier process boundary strips parent credentials and arbitrary options", () => {
+  const result = spawnCredentialFreeNode(["-e", "process.stdout.write(JSON.stringify(Object.keys(process.env)))"], { timeout: 5000 });
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 0);
+  assert.deepEqual(JSON.parse(result.stdout), []);
 });

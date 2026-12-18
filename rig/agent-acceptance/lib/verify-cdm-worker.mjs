@@ -1,4 +1,4 @@
-// Pinned public reference verifier from https://certifieddata.io/spec/evidence/v1/verify.mjs; SHA-256 b4279f9fb07586d8c019b0cba43c69ea803181f1e2a53a4fdbdebb974b65f1ed.
+// Pinned public reference verifier from https://certifieddata.io/spec/evidence/v1/verify.mjs; the SHA-256 pin is checked in cdm-verify-child.mjs before execution.
 // This process receives only JSON data on stdin; no inherited environment.
 import { verifyPassport } from "./vendor/evidence-v1-verify.mjs";
 import { readFileSync } from "node:fs";

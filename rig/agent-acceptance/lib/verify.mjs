@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawnCredentialFreeNode } from "./credential-free-node.mjs";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -53,7 +53,7 @@ export function verifyOffline({ record, keys, files }) {
       args.push("--record-only");
     }
     args.push("--offline", "--json");
-    const r = spawnSync(process.execPath, args, { encoding: "utf8", timeout: 60000 });
+    const r = spawnCredentialFreeNode(args, { timeout: 60000 });
     const out = (r.stdout || "") + (r.stderr || "");
     const m = out.match(/\b(VALID|INVALID|DATASET_MISMATCH|UNKNOWN_KEY|MALFORMED)\b/);
     return { verdict: m ? m[1] : "NO_VERDICT", exit: r.status, out: out.slice(0, 2000) };
@@ -86,7 +86,7 @@ export function verifyReceipt(receipt, publicKeyPem, cdrInfo) {
 /** The CDR v1 conformance suite shipped inside @certifieddata/verify, against its own cdr-verify. */
 export function runConformance() {
   const cmd = process.execPath + " " + BIN("cdr-verify") + " {record} --keys {keys} {dir} {strict} --offline";
-  const r = spawnSync(process.execPath, [BIN("cdr-conformance"), "--json", "--cmd", cmd], { encoding: "utf8", timeout: 300000 });
+  const r = spawnCredentialFreeNode([BIN("cdr-conformance"), "--json", "--cmd", cmd], { timeout: 300000 });
   try {
     const j = JSON.parse(r.stdout);
     return check("conformance.cdr-v1", "CDR v1 conformance suite (" + j.total + " cases)", j.passed === j.total && j.crashed === 0 ? "pass" : "fail",
