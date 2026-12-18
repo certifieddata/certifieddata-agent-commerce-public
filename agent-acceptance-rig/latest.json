@@ -1,37 +1,38 @@
 {
-  "run_id": "2026-12-18T18-31-23Z-cdm-stripe-50361086182",
+  "run_id": "2026-12-18T19-27-22Z-cdm-stripe-50371183674",
   "rail": "cdm_stripe_stablecoin",
-  "started_at": "2026-12-18T18:31:23.199Z",
-  "finished_at": "2026-12-18T18:31:23.757Z",
-  "mode": "dry_run",
-  "overall": "dry_run_pass",
+  "started_at": "2026-12-18T19:27:22.793Z",
+  "finished_at": "2026-12-18T19:27:29.706Z",
+  "mode": "paid",
+  "overall": "pass",
   "product": {
     "slug": "cdm_micro_notarization_v1",
     "title": "Signed Micro Notarization ($0.02 Stripe stablecoin)",
     "url": "https://certifieddata.io/api/machine/catalog"
   },
   "dataset": null,
-  "amount_usd": null,
+  "amount_usd": "0.02",
   "network": "eip155:8453",
-  "tx_hash": null,
-  "basescan_url": null,
+  "tx_hash": "0xf7939e0a6feb3334c0d9e79c54edf7a7ab4bacfecd92cc9440d9094f56368a4a",
+  "basescan_url": "https://basescan.org/tx/0xf7939e0a6feb3334c0d9e79c54edf7a7ab4bacfecd92cc9440d9094f56368a4a",
   "receipt_id": null,
   "buyer_receipt_id": null,
   "cdr_record_id": null,
   "cdr_record_sha256": null,
-  "verification": "not run",
-  "replay": "not run",
+  "verification": "pass",
+  "replay": "pass",
   "checks": {
-    "passed": 6,
+    "passed": 14,
     "failed": 0,
-    "skipped": 7
+    "skipped": 0
   },
   "files": {
-    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T18-31-23Z-cdm-stripe-50361086182/result.json",
-    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T18-31-23Z-cdm-stripe-50361086182/report.html"
+    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T19-27-22Z-cdm-stripe-50371183674/result.json",
+    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T19-27-22Z-cdm-stripe-50371183674/report.html",
+    "evidence": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T19-27-22Z-cdm-stripe-50371183674/evidence.json"
   },
-  "result_sha256": "898f7873f50c2e40203943d70e9d1db9e8d7546c8a2fe0aeac6be099806bd9e7",
-  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50361086182",
-  "prev_entry_sha256": "82e05f40b05b9bfcf9c3f05377847d7c2209a91302c797396a10c0b22a239ce9",
-  "entry_sha256": "b7976d50a48ee4d681600aff7f910ddbe7143698acb8a45177a6ec6180eeaef2"
+  "result_sha256": "6e546a39938670f6bce5061aef54eed345be0b49b29d280c2ecb068d4212cec9",
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50371183674",
+  "prev_entry_sha256": "7374a979525e7348092974660120a333974b76ed705e6ba4b61dbf35211a0d75",
+  "entry_sha256": "29b767fdb119ee7b68fc1382af2deda0f5d5c2bda25746b23161e4410b9f7d75"
 }
