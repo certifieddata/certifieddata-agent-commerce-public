@@ -1,0 +1,57 @@
+{
+  "evidence": {
+    "payload": {
+      "kind": "generated_dataset",
+      "key_id": "cdm-evidence-ed25519-2026-12",
+      "keys_url": "https://certifieddata.io/.well-known/signing-keys.json",
+      "spec_url": "https://certifieddata.io/spec/evidence/v1/README.md",
+      "assertion": "issuer_generated_bytes",
+      "record_id": "76336335dab88030887addaf8278f51f37a6ea81281194dd0094da20dd30bd2d",
+      "observed_at": "2026-12-18T22:44:30.176Z",
+      "issuer_origin": "https://certifieddata.io",
+      "schema_version": "certifieddata.portable_evidence.v1",
+      "subject_sha256": "de15c31032b340ef855a52fb79c7f5847909755b79d49c48a4bf706e20b2ef48",
+      "cdr_record_sha256": "956371ba535f77b0152f841e74994ac58859c246ea953ea9919955686b7606e4",
+      "parent_record_sha256s": []
+    },
+    "signature": "QkeQ6iyIu6x5FTMX3VobZbm97aizJ9RGFocv4vU1hTbdvTkbF9Mpk8zO4Kwkxkl4gfe7ke2/BskmdM497bivBQ==",
+    "record_sha256": "70afbac69a2202f76089bd41c675da23b0c8e54fb5337f67a9198bd4cbf3a107",
+    "signature_alg": "Ed25519",
+    "canonical_payload": "{\"assertion\":\"issuer_generated_bytes\",\"cdr_record_sha256\":\"956371ba535f77b0152f841e74994ac58859c246ea953ea9919955686b7606e4\",\"issuer_origin\":\"https://certifieddata.io\",\"key_id\":\"cdm-evidence-ed25519-2026-12\",\"keys_url\":\"https://certifieddata.io/.well-known/signing-keys.json\",\"kind\":\"generated_dataset\",\"observed_at\":\"2026-12-18T22:44:30.176Z\",\"parent_record_sha256s\":[],\"record_id\":\"76336335dab88030887addaf8278f51f37a6ea81281194dd0094da20dd30bd2d\",\"schema_version\":\"certifieddata.portable_evidence.v1\",\"spec_url\":\"https://certifieddata.io/spec/evidence/v1/README.md\",\"subject_sha256\":\"de15c31032b340ef855a52fb79c7f5847909755b79d49c48a4bf706e20b2ef48\"}"
+  },
+  "share": {
+    "artifact_sha256": "de15c31032b340ef855a52fb79c7f5847909755b79d49c48a4bf706e20b2ef48",
+    "record_sha256": "70afbac69a2202f76089bd41c675da23b0c8e54fb5337f67a9198bd4cbf3a107",
+    "issuer": {
+      "origin": "https://certifieddata.io",
+      "key_id": "cdm-evidence-ed25519-2026-12",
+      "keys_url": "https://certifieddata.io/.well-known/signing-keys.json"
+    },
+    "parent_record_sha256s": [],
+    "verification": {
+      "command": "node verify.mjs evidence.json artifact.bin issuer.keys.json",
+      "price_usd": "0.00",
+      "account_required": false,
+      "network_required_after_trust_setup": false
+    },
+    "discovery": {
+      "spec_url": "https://certifieddata.io/spec/evidence/v1/README.md",
+      "verifier_url": "https://certifieddata.io/spec/evidence/v1/verify.mjs",
+      "schema_url": "https://certifieddata.io/spec/evidence/v1/schema.json",
+      "keys_url": "https://certifieddata.io/.well-known/signing-keys.json",
+      "badge_url": "https://certifieddata.io/spec/evidence/v1/evidence-attached.svg"
+    },
+    "badge": {
+      "html": "<a href=\"https://certifieddata.io/spec/evidence/v1/README.md\"><img src=\"https://certifieddata.io/spec/evidence/v1/evidence-attached.svg\" alt=\"Evidence attached for artifact de15c31032b340ef855a52fb79c7f5847909755b79d49c48a4bf706e20b2ef48. This image does not mean the record has been checked.\"></a>",
+      "markdown": "[![Evidence attached for artifact de15c31032b340ef855a52fb79c7f5847909755b79d49c48a4bf706e20b2ef48. This image does not mean the record has been checked.](https://certifieddata.io/spec/evidence/v1/evidence-attached.svg)](https://certifieddata.io/spec/evidence/v1/README.md)"
+    },
+    "description": "Portable evidence is a signed record that an issuer accepted a digest at a stated time. The signature and the artifact bytes can be checked locally with the published verifier and a trusted key list. An unchanged record can travel with the artifact without an account or another purchase."
+  },
+  "dataset": {
+    "filename": "micro-usage.csv",
+    "encoding": "base64",
+    "content": "ZXZlbnRfaWQsdXNhZ2VfdW5pdHMsY2F0ZWdvcnkKbWljcm8tMSwxLHZlcmlmeQptaWNyby0yLDgsc2lnbgptaWNyby0zLDE1LHJlYWQKbWljcm8tNCwzLHZlcmlmeQptaWNyby01LDEwLHNpZ24KbWljcm8tNiwxNyxyZWFkCm1pY3JvLTcsNSx2ZXJpZnkKbWljcm8tOCwxMixzaWduCm1pY3JvLTksMTkscmVhZAptaWNyby0xMCw3LHZlcmlmeQptaWNyby0xMSwxNCxzaWduCm1pY3JvLTEyLDIscmVhZAptaWNyby0xMyw5LHZlcmlmeQptaWNyby0xNCwxNixzaWduCm1pY3JvLTE1LDQscmVhZAptaWNyby0xNiwxMSx2ZXJpZnkKbWljcm8tMTcsMTgsc2lnbgptaWNyby0xOCw2LHJlYWQKbWljcm8tMTksMTMsdmVyaWZ5Cm1pY3JvLTIwLDEsc2lnbgo=",
+    "sha256": "de15c31032b340ef855a52fb79c7f5847909755b79d49c48a4bf706e20b2ef48"
+  },
+  "note": "Internal self-test delivery. No payment header or receipt is stored here."
+}
