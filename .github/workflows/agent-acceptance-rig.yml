@@ -25,6 +25,11 @@ on:
         type: choice
         options: [off, dry_run, pay]
         default: off
+      cdm_stripe_price_cents:
+        description: "Explicit expected Stripe CDM price; use 1 only after the $0.01 cutover is approved"
+        type: choice
+        options: ["2", "1"]
+        default: "2"
 
 permissions:
   contents: read
@@ -112,7 +117,7 @@ jobs:
           RIG_EXPECTED_PAYTO: ${{ secrets.RIG_EXPECTED_PAYTO }}
         run: node cdm-run.mjs
 
-      - name: Run the CDM Stripe stablecoin leg ($0.02, separate check)
+      - name: Run the CDM Stripe stablecoin leg (explicit expected price)
         id: cdm_stripe
         if: github.event_name == 'workflow_dispatch' && inputs.cdm != 'off'
         continue-on-error: true
@@ -121,6 +126,7 @@ jobs:
           RIG_MODE: ${{ inputs.cdm == 'pay' && 'auto' || 'dry_run' }}
           RIG_PAYER_PRIVATE_KEY: ${{ secrets.RIG_PAYER_PRIVATE_KEY }}
           RIG_CDM_STRIPE_EXPECTED_PAYTO: ${{ secrets.RIG_CDM_STRIPE_EXPECTED_PAYTO }}
+          RIG_CDM_STRIPE_PRICE_CENTS: ${{ inputs.cdm_stripe_price_cents || '2' }}
         run: node cdm-run.mjs --stripe
 
       - name: Sign the results (GitHub artifact attestation)

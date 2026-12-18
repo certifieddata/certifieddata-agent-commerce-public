@@ -15,10 +15,19 @@ export const CDM_KEYS_URL = "https://certifieddata.io/.well-known/signing-keys.j
 export const CDM_VERIFIER_SOURCE = "vendored public evidence verifier sha256:b4279f9fb07586d8c019b0cba43c69ea803181f1e2a53a4fdbdebb974b65f1ed";
 import { verifyCdmInChild, readCdmKeys } from "./cdm-verify-child.mjs";
 
-export const CDM_RAILS = Object.freeze({
-  direct: Object.freeze({ rail: "cdm_direct_x402", path: "/api/cdm/notarize", amountAtomic: "10000", amountUsd: "0.01", maxPerPayment: "$0.01", label: "$0.01 direct x402" }),
-  stripe: Object.freeze({ rail: "cdm_stripe_stablecoin", path: "/api/cdm/stripe/notarize", amountAtomic: "20000", amountUsd: "0.02", maxPerPayment: "$0.02", label: "$0.02 Stripe stablecoin" }),
-});
+// A price change must be chosen by the funded test operator, not learned from
+// an untrusted challenge. Keep the default at the previously approved price
+// until the production one-cent cutover has been approved.
+export function cdmRailsForExpectedPrice(stripeCents = "2") {
+  if (stripeCents !== "1" && stripeCents !== "2") throw new Error("invalid expected Stripe CDM price");
+  const price = stripeCents === "1" ? "0.01" : "0.02";
+  return Object.freeze({
+    direct: Object.freeze({ rail: "cdm_direct_x402", path: "/api/cdm/notarize", amountAtomic: "10000", amountUsd: "0.01", maxPerPayment: "$0.01", label: "$0.01 direct x402" }),
+    stripe: Object.freeze({ rail: "cdm_stripe_stablecoin", path: "/api/cdm/stripe/notarize", amountAtomic: stripeCents === "1" ? "10000" : "20000", amountUsd: price, maxPerPayment: "$" + price, label: "$" + price + " Stripe stablecoin" }),
+  });
+}
+export const CDM_RAILS = cdmRailsForExpectedPrice(process.env.RIG_CDM_STRIPE_PRICE_CENTS ?? "2");
+
 
 /** A fixed, public test artifact. The rig hashes it locally and submits only the digest. */
 export const CDM_ARTIFACT = Buffer.from("CertifiedData acceptance rig CDM internal self-test artifact v1\n", "utf8");

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CDM_RAILS, checkCdmCatalog, validateCdmChallenge, checkCdmDelivery, cdmArtifactDigest, makeCdmClient } from "../lib/cdm.mjs";
+import { CDM_RAILS, cdmRailsForExpectedPrice, checkCdmCatalog, validateCdmChallenge, checkCdmDelivery, cdmArtifactDigest, makeCdmClient } from "../lib/cdm.mjs";
 
 const payTo = "0x" + "11".repeat(20);
 const usdc = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
@@ -43,4 +43,13 @@ test("delivery must be the notarization of the locally hashed artifact", () => {
 
 test("a paying client refuses to exist without the expected recipient", () => {
   assert.throws(() => makeCdmClient({}, "direct", null));
+});
+
+test("one-cent Stripe cutover requires an explicit operator choice; spend cap matches", () => {
+  const one = cdmRailsForExpectedPrice("1");
+  assert.equal(one.stripe.amountAtomic, "10000");
+  assert.equal(one.stripe.amountUsd, "0.01");
+  assert.equal(one.stripe.maxPerPayment, "$0.01");
+  assert.equal(one.direct.amountAtomic,"10000");
+  assert.throws(()=>cdmRailsForExpectedPrice("3"));
 });
