@@ -1,37 +1,37 @@
 {
-  "run_id": "2026-12-18T09-20-17Z-stripe-50264977755",
-  "rail": "stripe_mpp",
-  "started_at": "2026-12-18T09:20:17.124Z",
-  "finished_at": "2026-12-18T09:20:19.927Z",
+  "run_id": "2026-12-18T18-20-05Z-cdm-stripe-50359020798",
+  "rail": "cdm_stripe_stablecoin",
+  "started_at": "2026-12-18T18:20:05.446Z",
+  "finished_at": "2026-12-18T18:20:05.841Z",
   "mode": "dry_run",
   "overall": "dry_run_pass",
   "product": {
-    "slug": "synthetic-call-leads-dataset-v1",
-    "title": "Synthetic Inbound Call Leads (50k rows)",
-    "url": "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1"
+    "slug": "cdm_micro_notarization_v1",
+    "title": "Signed Micro Notarization ($0.02 Stripe stablecoin)",
+    "url": "https://certifieddata.io/api/machine/catalog"
   },
   "dataset": null,
   "amount_usd": null,
-  "network": null,
+  "network": "eip155:8453",
   "tx_hash": null,
   "basescan_url": null,
   "receipt_id": null,
   "buyer_receipt_id": null,
   "cdr_record_id": null,
   "cdr_record_sha256": null,
-  "verification": "not run (Stripe live)",
+  "verification": "not run",
   "replay": "not run",
   "checks": {
-    "passed": 5,
+    "passed": 1,
     "failed": 0,
-    "skipped": 6
+    "skipped": 7
   },
   "files": {
-    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T09-20-17Z-stripe-50264977755/result.json",
-    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T09-20-17Z-stripe-50264977755/report.html"
+    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T18-20-05Z-cdm-stripe-50359020798/result.json",
+    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T18-20-05Z-cdm-stripe-50359020798/report.html"
   },
-  "result_sha256": "f22bec5fd63e03d92b2778d616e4525cec5a7bc67d26466c263dd209c748fcf7",
-  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50264977755",
-  "prev_entry_sha256": "000df0ed13b3c4ee3b16af432e8d93155d411dc5f078e2f8beaad7518c237834",
-  "entry_sha256": "7c8ce70195e00a97862447db3e7733bc2a37525ff2f086b89765608313dc61aa"
+  "result_sha256": "121e13fe277f538ce65df36428ea45b5573e0701f69192272667fe07bbcfa4f9",
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50359020798",
+  "prev_entry_sha256": "4c1a541f14349ec7e9cef89ee2553df0f2a18173694628d269f5b9a5613eede6",
+  "entry_sha256": "9415a810ebd23f2eaa34d59d8db8e8a5ca83447a0167e7b290804eade415f484"
 }
