@@ -1,0 +1,133 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { validateChallenge } from "../lib/challenge.mjs";
+import { rigPolicy, makeRigClient, signHeader } from "../lib/client.mjs";
+import { redact } from "../lib/util.mjs";
+import { publishRun, readLog, verifyChain, toCsv } from "../lib/publish.mjs";
+import { generateAll } from "../datasets/generate.mjs";
+
+// Captured from the live endpoint; only payTo is replaced (see the fixture's note).
+const fx = JSON.parse(readFileSync(new URL("./fixtures/live-402.json", import.meta.url), "utf8"));
+const MERCHANT = "0x1111111111111111111111111111111111111111";
+const ch = (pr = fx.paymentRequired, status = 402) => ({ status, paymentRequired: structuredClone(pr) });
+const failed = (v) => v.rows.filter((r) => r.status === "fail").map((r) => r.id);
+
+test("the live 402 passes validation against the expected merchant", () => {
+  const v = validateChallenge(ch(), MERCHANT);
+  assert.deepEqual(failed(v), []);
+  assert.ok(v.requirement);
+});
+
+test("drift in any term fails validation and yields no requirement to sign", () => {
+  for (const [field, value, id] of [["amount", "50001", "challenge.amount"], ["network", "eip155:84532", "challenge.network"],
+    ["asset", "0x036CbD53842c5426634e7929541eC2318f3dCF7e", "challenge.asset"], ["payTo", "0x2222222222222222222222222222222222222222", "challenge.payto"]]) {
+    const pr = structuredClone(fx.paymentRequired);
+    pr.accepts[0][field] = value;
+    const v = validateChallenge(ch(pr), MERCHANT);
+    assert.ok(failed(v).includes(id), field);
+    assert.equal(v.requirement, null, field);
+  }
+  assert.ok(failed(validateChallenge(ch(fx.paymentRequired, 200), MERCHANT)).includes("challenge.status"));
+});
+
+test("without the merchant secret the payTo check is skipped, not passed", () => {
+  const v = validateChallenge(ch(), null);
+  assert.equal(v.rows.find((r) => r.id === "challenge.payto").status, "skip");
+});
+
+test("the signing policy keeps only the exact expected terms", () => {
+  const ok = fx.paymentRequired.accepts[0];
+  const p = rigPolicy(MERCHANT);
+  assert.equal(p(2, [ok]).length, 1);
+  assert.equal(p(2, [{ ...ok, amount: "50001" }]).length, 0);
+  assert.equal(p(2, [{ ...ok, payTo: "0x2222222222222222222222222222222222222222" }]).length, 0);
+  assert.equal(p(2, [{ ...ok, network: "eip155:84532" }]).length, 0);
+});
+
+test("the client signs one authorization per run and refuses a second", async () => {
+  const account = privateKeyToAccount(generatePrivateKey());
+  const { client, authorizationsCreated } = makeRigClient(account, MERCHANT);
+  const { payload, header } = await signHeader(client, structuredClone(fx.paymentRequired));
+  assert.equal(payload.accepted.amount, "50000");
+  assert.ok(header.length > 100);
+  await assert.rejects(signHeader(client, structuredClone(fx.paymentRequired)));
+  assert.equal(authorizationsCreated(), 1);
+});
+
+test("the client refuses to sign for a different recipient", async () => {
+  const { client } = makeRigClient(privateKeyToAccount(generatePrivateKey()), "0x2222222222222222222222222222222222222222");
+  await assert.rejects(signHeader(client, structuredClone(fx.paymentRequired)));
+});
+
+test("a paying client cannot be built without the merchant secret", () => {
+  assert.throws(() => makeRigClient(privateKeyToAccount(generatePrivateKey()), null));
+});
+
+test("redaction removes the merchant address in plain and topic-padded forms", () => {
+  const padded = "0x000000000000000000000000" + MERCHANT.slice(2);
+  const out = JSON.stringify(redact({ a: MERCHANT.toUpperCase().replace("0X", "0x"), b: ["pay " + MERCHANT], c: padded }, [MERCHANT]));
+  assert.ok(!out.toLowerCase().includes(MERCHANT.slice(2)));
+});
+
+function fakeResult(id, overall = "dry_run_pass") {
+  return { run_id: id, started_at: id, finished_at: id, mode: "dry_run", checks: [],
+    summary: { overall, passed: 1, failed: 0, skipped: 0, dataset: { name: "d", version: "1" }, amount_usd: null, network: "eip155:8453",
+      tx_hash: null, receipt_id: null, cdr_record_id: "r", cdr_record_sha256: "h", verification: "not run", replay: "not run" } };
+}
+
+test("the log is newest first and hash-chained; tampering breaks the chain", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rig-test-"));
+  publishRun(dir, fakeResult("2026-01-01T00-00-00Z"));
+  publishRun(dir, fakeResult("2026-01-02T00-00-00Z", "fail"));
+  const log = readLog(dir);
+  assert.equal(log.runs[0].run_id, "2026-01-02T00-00-00Z");
+  assert.deepEqual(verifyChain(log.runs), { ok: true });
+  log.runs[1].overall = "pass";
+  assert.equal(verifyChain(log.runs).ok, false);
+});
+
+test("CSV cells cannot start a spreadsheet formula", () => {
+  const csv = toCsv([{ finished_at: "=HYPERLINK(1)", mode: "dry_run", files: {} }]);
+  assert.ok(csv.split("\n")[1].startsWith("'=HYPERLINK"));
+});
+
+test("synthetic datasets are deterministic and use documentation IP ranges only", () => {
+  const [a, b] = [generateAll(), generateAll()];
+  assert.deepEqual(a.map((d) => d.sha256), b.map((d) => d.sha256));
+  const sec = a.find((d) => d.slug === "synthetic-security-events").content;
+  for (const ip of sec.match(/\b\d+\.\d+\.\d+\.\d+\b/g)) assert.match(ip, /^(192\.0\.2|198\.51\.100|203\.0\.113)\./);
+  assert.ok(!/atm/i.test(a.map((d) => d.content + d.title + d.describe).join("")));
+});
+
+test("products rotate by UTC day, one of three, and RIG_PRODUCT picks one", async () => {
+  const { PRODUCTS, selectProduct } = await import("../lib/config.mjs");
+  assert.equal(PRODUCTS.length, 3);
+  const day = (n) => new Date(n * 86400000 + 9 * 3600000);
+  const seen = new Set([0, 1, 2].map((n) => selectProduct({}, day(20000 + n)).slug));
+  assert.equal(seen.size, 3);
+  assert.equal(selectProduct({}, day(20000)).slug, selectProduct({}, day(20003)).slug);
+  assert.equal(selectProduct({ RIG_PRODUCT: "synthetic-login-risk-dataset-v1" }).slug, "synthetic-login-risk-dataset-v1");
+  assert.ok(PRODUCTS.includes(selectProduct({ RIG_PRODUCT: "auto" })));
+  assert.ok(PRODUCTS.includes(selectProduct({ RIG_PRODUCT: "../etc" })));
+  for (const p of PRODUCTS) {
+    assert.match(p.path, /^\/api\/agent-commerce\/x402-sample\/synthetic-[a-z-]+-dataset-v1$/);
+    assert.equal(p.url, "https://certifieddata.io/artifacts/" + p.slug);
+  }
+});
+
+test("the log and CSV name the product that was bought", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rig-prod-"));
+  const product = { slug: "synthetic-call-leads-dataset-v1", title: "Synthetic Inbound Call Leads (50k rows)", url: "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1" };
+  const result = { run_id: "2026-12-14T09-17-00Z-1", started_at: "2026-12-14T09:17:00.000Z", finished_at: "2026-12-14T09:18:00.000Z", mode: "dry_run",
+    summary: { overall: "dry_run_pass", passed: 1, failed: 0, skipped: 0, product, dataset: { name: product.slug, version: "sha256-abc" }, amount_usd: null, network: "eip155:8453", tx_hash: null, receipt_id: null, cdr_record_id: null, cdr_record_sha256: null, verification: "x", replay: "y" } };
+  const e = publishRun(dir, result);
+  assert.deepEqual(e.product, product);
+  const csv = toCsv(readLog(dir).runs);
+  assert.match(csv.split("\n")[0], /^date,mode,overall,product,product_url,dataset,/);
+  assert.ok(csv.includes(product.url));
+  assert.ok(verifyChain(readLog(dir).runs).ok);
+});

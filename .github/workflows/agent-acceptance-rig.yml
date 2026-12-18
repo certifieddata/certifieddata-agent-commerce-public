@@ -1,0 +1,120 @@
+name: Agent acceptance rig
+
+# Internal self-test: buys CertifiedData's own $0.05 x402 dataset demo once a night (or on demand),
+# checks every step, and publishes the results to the rig-results branch, which aiseonode.com and
+# v8predicts.com render. Without the RIG_PAYER_PRIVATE_KEY secret it runs every non-paying check and a
+# dry run, and signs nothing. See rig/agent-acceptance/README.md.
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # 09:17 UTC, 2:17 AM in Denver
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto pays only when the payer secret exists; dry_run never signs"
+        type: choice
+        options: [auto, dry_run]
+        default: auto
+      product:
+        description: "which product's preview to buy (auto rotates by UTC day)"
+        type: choice
+        options: [auto, synthetic-call-leads-dataset-v1, synthetic-sports-predictions-dataset-v1, synthetic-login-risk-dataset-v1]
+        default: auto
+
+permissions:
+  contents: read
+
+concurrency:
+  # One run at a time, never cancelled midway: a run may hold a signed authorization.
+  group: agent-acceptance-rig
+  cancel-in-progress: false
+
+jobs:
+  rig:
+    if: github.repository == 'certifieddata/certifieddata-agent-commerce-public' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: agent-acceptance-rig
+    permissions:
+      contents: write # push to the rig-results branch
+      id-token: write # keyless signing of each result (Sigstore)
+      attestations: write
+    defaults:
+      run:
+        working-directory: rig/agent-acceptance
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install (lockfile, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Browser and ffmpeg for the run video
+        run: |
+          npx playwright install --with-deps chromium-headless-shell
+          sudo apt-get install -y --no-install-recommends ffmpeg >/dev/null
+
+      - name: Check out the results branch
+        working-directory: .
+        run: |
+          if git fetch --depth=1 origin rig-results:rig-results; then
+            git worktree add results rig-results
+          else
+            git worktree add --orphan -b rig-results results
+          fi
+
+      - name: Run the rig
+        id: rig
+        continue-on-error: true
+        env:
+          RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
+          RIG_MODE: ${{ inputs.mode || 'auto' }}
+          RIG_PRODUCT: ${{ inputs.product || 'auto' }}
+          RIG_PAYER_PRIVATE_KEY: ${{ secrets.RIG_PAYER_PRIVATE_KEY }}
+          RIG_EXPECTED_PAYTO: ${{ secrets.RIG_EXPECTED_PAYTO }}
+        run: node run.mjs
+
+      # Stripe leg (MPP, cards through Stripe). Never spends money: it pays only in Stripe test mode,
+      # when the server runs its Stripe sandbox and RIG_STRIPE_TEST_SECRET_KEY (sk_test_) is set.
+      # Publishes its own row (rail stripe_mpp) to the same log.
+      - name: Run the Stripe leg
+        id: stripe
+        continue-on-error: true
+        env:
+          RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
+          RIG_MODE: ${{ inputs.mode || 'auto' }}
+          RIG_PRODUCT: ${{ inputs.product || 'auto' }}
+          RIG_STRIPE_TEST_SECRET_KEY: ${{ secrets.RIG_STRIPE_TEST_SECRET_KEY }}
+        run: node stripe-run.mjs
+
+      - name: Sign the results (GitHub artifact attestation)
+        if: steps.rig.outputs.result_path != '' || steps.stripe.outputs.result_path != ''
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            ${{ steps.rig.outputs.result_path }}
+            ${{ steps.stripe.outputs.result_path }}
+
+      - name: Publish to rig-results
+        if: steps.rig.outputs.run_id != '' || steps.stripe.outputs.run_id != ''
+        working-directory: results
+        env:
+          RUN_ID: ${{ steps.rig.outputs.run_id }}
+          OVERALL: ${{ steps.rig.outputs.overall }}
+          STRIPE_OVERALL: ${{ steps.stripe.outputs.overall }}
+        run: |
+          git config user.name "certifieddata-acceptance-rig"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "rig: run $RUN_ID ($OVERALL; stripe leg $STRIPE_OVERALL)"
+          git push origin rig-results
+
+      - name: Fail the job when a check failed
+        if: steps.rig.outcome != 'success' || steps.stripe.outcome != 'success'
+        run: exit 1

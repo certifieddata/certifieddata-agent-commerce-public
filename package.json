@@ -16,7 +16,8 @@
     "mock": "pnpm --filter @certifieddata/agent-commerce-mock-server start",
     "validate:openapi": "redocly lint openapi/certifieddata-agent-commerce-v1.openapi.yaml",
     "validate:schemas": "node scripts/validate-schemas.js",
-    "validate:vectors": "node scripts/validate-vectors.js"
+    "validate:vectors": "node scripts/validate-vectors.js",
+    "check:denylist": "node scripts/check-public-denylist.mjs"
   },
   "devDependencies": {
     "@certifieddata/payments": "workspace:*",
