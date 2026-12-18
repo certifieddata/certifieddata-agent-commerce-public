@@ -1,0 +1,234 @@
+{
+  "schema": "certifieddata.agent-acceptance-rig.result.v1",
+  "run_id": "2026-12-18T09-19-50Z-50264977755",
+  "rail": "x402_base",
+  "framing": "Internal self-test run by CertifiedData against its own live endpoint, with its own test wallet. It is not independent adoption, not a customer purchase, and not a Transaction Zero or Standard Zero milestone.",
+  "started_at": "2026-12-18T09:19:50.310Z",
+  "finished_at": "2026-12-18T09:19:54.765Z",
+  "mode": "dry_run",
+  "endpoint": "GET https://api.certifieddata.io/api/agent-commerce/x402-sample/synthetic-call-leads-dataset-v1",
+  "product": {
+    "slug": "synthetic-call-leads-dataset-v1",
+    "title": "Synthetic Inbound Call Leads (50k rows)",
+    "url": "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1"
+  },
+  "expected": {
+    "network": "eip155:8453",
+    "amount_atomic": "50000",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "merchant": "compared against a secret; not published by the rig"
+  },
+  "summary": {
+    "overall": "dry_run_pass",
+    "passed": 21,
+    "failed": 0,
+    "skipped": 9,
+    "rail": "x402_base",
+    "product": {
+      "slug": "synthetic-call-leads-dataset-v1",
+      "title": "Synthetic Inbound Call Leads (50k rows)",
+      "url": "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1"
+    },
+    "dataset": {
+      "name": "synthetic-call-leads-dataset-v1",
+      "version": "sha256-77b6200e98e1"
+    },
+    "amount_usd": null,
+    "network": "eip155:8453",
+    "tx_hash": null,
+    "receipt_id": null,
+    "buyer_receipt_id": null,
+    "cdr_record_id": "bb0a50ae-292f-4c82-96d7-4da07b1cbc51",
+    "cdr_record_sha256": "693e065eaa63212107e5131b26c4e67e62517db0a007f7005002fa07e86a73ab",
+    "verification": "not run (dry run)",
+    "replay": "not run (dry run)"
+  },
+  "checks": [
+    {
+      "id": "challenge.status",
+      "name": "Unpaid request gets HTTP 402",
+      "status": "pass",
+      "detail": "HTTP 402"
+    },
+    {
+      "id": "challenge.version",
+      "name": "x402 version 2",
+      "status": "pass",
+      "detail": "x402Version 2"
+    },
+    {
+      "id": "challenge.accepts",
+      "name": "Exactly one way to pay",
+      "status": "pass",
+      "detail": "1 option(s)"
+    },
+    {
+      "id": "challenge.scheme",
+      "name": "Scheme is exact",
+      "status": "pass",
+      "detail": "exact"
+    },
+    {
+      "id": "challenge.network",
+      "name": "Network is Base mainnet (eip155:8453)",
+      "status": "pass",
+      "detail": "eip155:8453"
+    },
+    {
+      "id": "challenge.amount",
+      "name": "Price is 50000 atomic USDC ($0.05)",
+      "status": "pass",
+      "detail": "amount 50000"
+    },
+    {
+      "id": "challenge.asset",
+      "name": "Asset is native USDC on Base",
+      "status": "pass",
+      "detail": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+    },
+    {
+      "id": "challenge.eip712",
+      "name": "USDC signing domain is USD Coin v2",
+      "status": "pass",
+      "detail": "USD Coin v2"
+    },
+    {
+      "id": "challenge.payto",
+      "name": "payTo is the CertifiedData merchant address",
+      "status": "skip",
+      "detail": "RIG_EXPECTED_PAYTO not configured; format checked only"
+    },
+    {
+      "id": "challenge.extensions",
+      "name": "Carries the certified-dataset-record and bazaar extensions",
+      "status": "pass",
+      "detail": "certified-dataset-record, bazaar"
+    },
+    {
+      "id": "challenge.cdr",
+      "name": "Names the signed dataset record it will deliver",
+      "status": "pass",
+      "detail": "synthetic-call-leads-dataset-v1 sha256-77b6200e98e1, record 693e065eaa63…"
+    },
+    {
+      "id": "challenge.production_keys",
+      "name": "The advertised record names CertifiedData's production signing keys",
+      "status": "pass",
+      "detail": "https://certifieddata.io/.well-known/signing-keys.json"
+    },
+    {
+      "id": "dryrun.advertised_record",
+      "name": "The record the 402 advertises verifies OFFLINE (record only)",
+      "status": "pass",
+      "detail": "VALID"
+    },
+    {
+      "id": "payment.settled",
+      "name": "Coinbase CDP facilitator verified and settled the payment",
+      "status": "skip",
+      "detail": "dry run: no payer wallet configured yet"
+    },
+    {
+      "id": "onchain.transfer",
+      "name": "Exactly $0.05 USDC moved onchain, payer to merchant",
+      "status": "skip",
+      "detail": "dry run: no payer wallet configured yet"
+    },
+    {
+      "id": "explorer.basescan",
+      "name": "BaseScan transaction page resolves",
+      "status": "skip",
+      "detail": "dry run: no payer wallet configured yet"
+    },
+    {
+      "id": "delivery.verify_offline",
+      "name": "Delivered dataset verifies OFFLINE with @certifieddata/verify",
+      "status": "skip",
+      "detail": "dry run: no payer wallet configured yet"
+    },
+    {
+      "id": "receipt.signature",
+      "name": "Receipt signature verifies (Ed25519, offline)",
+      "status": "skip",
+      "detail": "dry run: no payer wallet configured yet"
+    },
+    {
+      "id": "ledger.row",
+      "name": "One settled row in the payment ledger for this proof",
+      "status": "skip",
+      "detail": "dry run: no payer wallet configured yet"
+    },
+    {
+      "id": "payment.replay",
+      "name": "Replaying the identical PAYMENT-SIGNATURE redelivers with no second charge",
+      "status": "skip",
+      "detail": "dry run: no payer wallet configured yet"
+    },
+    {
+      "id": "onchain.no_second_charge",
+      "name": "Payer balance went down by exactly $0.05 across pay and replay",
+      "status": "skip",
+      "detail": "dry run: no payer wallet configured yet"
+    },
+    {
+      "id": "probe.price_tamper",
+      "name": "Underpaying (1 atomic USDC instead of 50000) is refused",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (accepted_requirements_mismatch)"
+    },
+    {
+      "id": "probe.wrong_recipient",
+      "name": "Paying a different recipient is refused",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (accepted_requirements_mismatch)"
+    },
+    {
+      "id": "probe.wrong_network",
+      "name": "A Base Sepolia (testnet) proof is refused on mainnet",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (accepted_requirements_mismatch)"
+    },
+    {
+      "id": "probe.forged_signature",
+      "name": "A forged EIP-3009 signature is refused",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (verify:facilitator_http_400)"
+    },
+    {
+      "id": "probe.unfunded",
+      "name": "A proof from a wallet with no USDC is refused",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (verify:facilitator_http_400)"
+    },
+    {
+      "id": "probe.cross_resource",
+      "name": "A dataset-route proof is refused on a different priced route",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (live_provider_route_not_enabled)"
+    },
+    {
+      "id": "probe.cross_product",
+      "name": "A proof made for tonight's product is refused on another product's preview",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (verify:facilitator_http_400)"
+    },
+    {
+      "id": "conformance.cdr-v1",
+      "name": "CDR v1 conformance suite (25 cases)",
+      "status": "pass",
+      "detail": "25/25 pass, 0 crashed"
+    },
+    {
+      "id": "datasets.deterministic",
+      "name": "Synthetic sample datasets regenerate byte-for-byte from their seed",
+      "status": "pass",
+      "detail": "synthetic-call-leads 7661db649b…; synthetic-sports-predictions dab245557e…; synthetic-security-events 4a5b70f82f…"
+    }
+  ],
+  "tools": {
+    "verifier": "@certifieddata/verify",
+    "x402": "@x402/core + @x402/evm",
+    "node": "v20.20.2"
+  },
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50264977755"
+}
