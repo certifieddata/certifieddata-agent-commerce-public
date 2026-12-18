@@ -111,7 +111,9 @@ Re-check the whole log yourself: node verify-log.mjs
 
 ## CDM legs (one-cent micro notarization)
 
-`node cdm-run.mjs` checks the $0.01 direct x402 Signed Micro Notarization. `node cdm-run.mjs --stripe` is a separate check of the $0.02 Stripe stablecoin path; its price is not changed.
+`node cdm-run.mjs` checks the three $0.01 direct x402 micro products: Signed Micro Notarization, Signed Action Attestation, and Micro Certified Dataset. `node cdm-run.mjs --stripe` runs the same three products on the Stripe stablecoin rail as a separate check. The Stripe price expected by the rig is $0.02 unless `RIG_CDM_STRIPE_PRICE_CENTS=1` (workflow input `cdm_stripe_price_cents=1`) selects the one-cent price. Use `--product=notarize`, `--product=attest` or `--product=dataset` to run one product. Each product publishes its own result row.
+
+For the dataset, the rig rebuilds the deterministic synthetic CSV locally and checks that the delivered bytes and the evidence subject match it. For the attestation, the evidence must be about the submitted digest and carry kind `executed_task`.
 
 Each leg reads the machine catalog, sends an unpaid request with a digest hashed locally, and checks the 402 terms: x402 v2, Base mainnet, native USDC, exactly 10000 atomic (direct) or 20000 atomic (Stripe), and the expected recipient. After a paid delivery it checks settlement, the onchain USDC transfer, that the delivery is the notarization of the submitted digest, offline verification of the evidence with the public `verify.mjs` and the published signing keys, replay of the identical payment with no second charge, and that the payer balance fell by exactly the price.
 

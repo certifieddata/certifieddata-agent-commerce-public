@@ -33,12 +33,35 @@ export const CDM_RAILS = cdmRailsForExpectedPrice(process.env.RIG_CDM_STRIPE_PRI
 export const CDM_ARTIFACT = Buffer.from("CertifiedData acceptance rig CDM internal self-test artifact v1\n", "utf8");
 export const cdmArtifactDigest = () => sha256Hex(CDM_ARTIFACT);
 
-async function post(path, body, headers = {}) {
-  const res = await fetchWithTimeout(new URL(path, CDM_ORIGIN), {
-    method: "POST",
-    headers: { "content-type": "application/json", ...headers },
-    body: JSON.stringify(body),
-  }, 60000);
+// The three one-cent CDM micro products, on each rail. Notarization and attestation take a
+// POST body with only the locally computed sha256; the dataset is a GET with no body.
+export const CDM_PRODUCT_ORDER = Object.freeze(["notarize", "attest", "dataset"]);
+export const CDM_PRODUCTS = Object.freeze({
+  notarize: Object.freeze({ key: "notarize", id: "cdm_micro_notarization_v1", title: "Signed Micro Notarization", method: "POST", direct: "/api/cdm/notarize", stripe: "/api/cdm/stripe/notarize", kind: "delivered_document" }),
+  attest: Object.freeze({ key: "attest", id: "cdm_action_attestation_v1", title: "Signed Action Attestation", method: "POST", direct: "/api/cdm/attest-action", stripe: "/api/cdm/stripe/attest-action", kind: "executed_task" }),
+  dataset: Object.freeze({ key: "dataset", id: "cdm_micro_dataset_v1", title: "Micro Certified Dataset", method: "GET", direct: "/api/cdm/dataset", stripe: "/api/cdm/stripe/dataset", kind: "generated_dataset" }),
+});
+export function cdmProduct(productKey = "notarize") {
+  const p = CDM_PRODUCTS[productKey];
+  if (!p) throw new Error("unknown CDM product " + productKey);
+  return p;
+}
+export const cdmProductPath = (railKey, productKey = "notarize") => cdmProduct(productKey)[railKey];
+
+// The deterministic synthetic micro dataset the server delivers, rebuilt locally so the
+// delivered bytes and the evidence subject can be checked without trusting the response.
+export const CDM_DATASET_BYTES = Buffer.from(
+  "event_id,usage_units,category\n" +
+  Array.from({ length: 20 }, (_, i) => "micro-" + (i + 1) + "," + ((i * 7 % 19) + 1) + "," + ["verify", "sign", "read"][i % 3] + "\n").join(""), "utf8");
+export const cdmDatasetDigest = () => sha256Hex(CDM_DATASET_BYTES);
+/** Digest the delivered evidence must be about: the submitted artifact digest, or the dataset bytes. */
+export const cdmExpectedSubject = (productKey = "notarize") => productKey === "dataset" ? cdmDatasetDigest() : cdmArtifactDigest();
+
+async function post(path, body, headers = {}, method = "POST") {
+  const init = method === "GET"
+    ? { method: "GET", headers: { ...headers } }
+    : { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) };
+  const res = await fetchWithTimeout(new URL(path, CDM_ORIGIN), init, 60000);
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* reported by caller */ }
@@ -51,22 +74,22 @@ export async function fetchCdmCatalog() {
 }
 
 /** Catalog check: the product is listed at the rail price, and says whether it is payable. */
-export function checkCdmCatalog(cat, railKey) {
+export function checkCdmCatalog(cat, railKey, productKey = "notarize") {
   const rail = CDM_RAILS[railKey];
+  const product = cdmProduct(productKey);
   const products = cat.json?.cdm?.products ?? [];
-  const p = products.find((x) => x.id === "cdm_micro_notarization_v1");
+  const p = products.find((x) => x.id === product.id);
   const price = railKey === "stripe" ? p?.stripe_price_usd : p?.price_usd;
   const payable = railKey === "stripe" ? p?.stripe_payable === true : p?.payable === true;
   const rows = [];
-  rows.push(check("cdm.catalog", "Machine catalog lists Signed Micro Notarization at " + rail.label, cat.status === 200 && p && price === rail.amountUsd ? "pass" : "fail",
+  rows.push(check("cdm.catalog", "Machine catalog lists " + product.title + " at " + rail.label, cat.status === 200 && p && price === rail.amountUsd ? "pass" : "fail",
     p ? "price " + price : "HTTP " + cat.status + ", product missing"));
   return { rows, payable, listed: !!p };
 }
 
 /** Unpaid POST with a valid digest. Returns paused (503), a challenge (402), or something else. */
-export async function fetchCdmChallenge(railKey) {
-  const rail = CDM_RAILS[railKey];
-  const r = await post(rail.path, { sha256: cdmArtifactDigest() });
+export async function fetchCdmChallenge(railKey, productKey = "notarize") {
+  const r = await post(cdmProductPath(railKey, productKey), { sha256: cdmArtifactDigest() }, {}, cdmProduct(productKey).method);
   const header = r.res.headers.get("payment-required");
   let fromHeader = null;
   try { fromHeader = header ? b64json(header) : null; } catch { /* malformed */ }
@@ -119,35 +142,47 @@ export async function signCdmHeader(client, paymentRequired) {
   return encodePaymentSignatureHeader(payload);
 }
 
-export async function paidCdmPost(railKey, header, body = { sha256: cdmArtifactDigest() }) {
-  const r = await post(CDM_RAILS[railKey].path, body, { "PAYMENT-SIGNATURE": header });
+export async function paidCdmPost(railKey, header, body = { sha256: cdmArtifactDigest() }, productKey = "notarize") {
+  const r = await post(cdmProductPath(railKey, productKey), body, { "PAYMENT-SIGNATURE": header }, cdmProduct(productKey).method);
   let settlement = null;
   try { const h = r.res.headers.get("payment-response"); settlement = h ? decodePaymentResponseHeader(h) : null; } catch { /* reported */ }
   return { status: r.status, body: r.json, settlement };
 }
 
-export function checkCdmSettled(first) {
+export function checkCdmSettled(first, productKey = "notarize") {
   const tx = first.settlement?.transaction ?? first.body?.payment?.transaction ?? null;
   const ok = first.status === 200 && first.body?.ok === true && /^0x[0-9a-fA-F]{64}$/.test(tx ?? "") && first.body?.payment?.replayed !== true;
-  return { tx: ok ? tx : null, row: check("cdm.payment.settled", "Payment settled and the notarization was delivered", ok ? "pass" : "fail",
+  return { tx: ok ? tx : null, row: check("cdm.payment.settled", "Payment settled and the " + cdmProduct(productKey).title + " was delivered", ok ? "pass" : "fail",
     ok ? "HTTP 200 with a settlement transaction" : "HTTP " + first.status + " " + (first.body?.error ?? "")) };
 }
 
-export function checkCdmDelivery(body, railKey) {
+export function checkCdmDelivery(body, railKey, productKey = "notarize") {
   const rail = CDM_RAILS[railKey];
-  const digest = cdmArtifactDigest();
+  const product = cdmProduct(productKey);
+  const digest = cdmExpectedSubject(productKey);
   const subject = body?.evidence?.payload?.subject_sha256;
-  const ok = body?.product === "cdm_micro_notarization_v1" && subject === digest && !!body?.receipt && body?.payment?.amount_usd === rail.amountUsd;
-  return check("cdm.delivery", "Delivery is the micro notarization of the digest the rig submitted, at " + rail.label,
-    ok ? "pass" : "fail", "product " + (body?.product ?? "missing") + ", subject matches " + (subject === digest) + ", amount " + (body?.payment?.amount_usd ?? "missing"));
+  const kind = body?.evidence?.payload?.kind;
+  let datasetOk = true;
+  let datasetDetail = "";
+  if (productKey === "dataset") {
+    let bytes = null;
+    try { bytes = body?.dataset?.encoding === "base64" && typeof body?.dataset?.content === "string" ? Buffer.from(body.dataset.content, "base64") : null; } catch { bytes = null; }
+    const bytesMatch = !!bytes && bytes.equals(CDM_DATASET_BYTES);
+    const hashMatch = !!bytes && sha256Hex(bytes) === digest && body?.dataset?.sha256 === digest;
+    datasetOk = bytesMatch && hashMatch;
+    datasetDetail = ", dataset bytes match " + bytesMatch + ", dataset sha256 matches " + hashMatch;
+  }
+  const ok = body?.product === product.id && subject === digest && kind === product.kind && !!body?.receipt && body?.payment?.amount_usd === rail.amountUsd && datasetOk;
+  return check("cdm.delivery", "Delivery is the " + product.title + " for the expected digest, at " + rail.label,
+    ok ? "pass" : "fail", "product " + (body?.product ?? "missing") + ", kind " + (kind ?? "missing") + ", subject matches " + (subject === digest) + ", amount " + (body?.payment?.amount_usd ?? "missing") + datasetDetail);
 }
 
 /** Offline verification using a committed verifier in a credential-free child. */
-export async function verifyCdmEvidenceOffline(evidence) {
+export async function verifyCdmEvidenceOffline(evidence, productKey = "notarize") {
   const name = "Delivered evidence verifies OFFLINE with pinned public verify.mjs";
   try {
     const keys = await readCdmKeys(CDM_KEYS_URL);
-    const out = verifyCdmInChild(evidence, keys, cdmArtifactDigest());
+    const out = verifyCdmInChild(evidence, keys, cdmExpectedSubject(productKey));
     return check("cdm.evidence.offline", name, out?.verified === true ? "pass" : "fail",
       out?.verified === true ? "verified true, key " + out.key_id : "verification failed");
   } catch {
