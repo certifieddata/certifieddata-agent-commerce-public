@@ -108,3 +108,13 @@ Re-check the whole log yourself: node verify-log.mjs
     npm ci
     npm run rig:dry                      # nothing is signed
     RIG_EXPECTED_PAYTO=0x... RIG_PAYER_PRIVATE_KEY=0x... npm run rig   # one real $0.05 purchase
+
+## CDM legs (one-cent micro notarization)
+
+`node cdm-run.mjs` checks the $0.01 direct x402 Signed Micro Notarization. `node cdm-run.mjs --stripe` is a separate check of the $0.02 Stripe stablecoin path; its price is not changed.
+
+Each leg reads the machine catalog, sends an unpaid request with a digest hashed locally, and checks the 402 terms: x402 v2, Base mainnet, native USDC, exactly 10000 atomic (direct) or 20000 atomic (Stripe), and the expected recipient. After a paid delivery it checks settlement, the onchain USDC transfer, that the delivery is the notarization of the submitted digest, offline verification of the evidence with the public `verify.mjs` and the published signing keys, replay of the identical payment with no second charge, and that the payer balance fell by exactly the price.
+
+It signs nothing while CDM is paused (HTTP 503), in `RIG_MODE=dry_run`, or when the payer key or expected recipient secret is missing. Direct uses `RIG_EXPECTED_PAYTO`; the Stripe stablecoin leg uses `RIG_CDM_STRIPE_EXPECTED_PAYTO`, because that rail pays a different deposit address.
+
+In GitHub Actions the legs run only on demand, with the `cdm` input set to `dry_run` or `pay`. They add rows to the same hash-chained log, labeled `cdm_direct_x402` and `cdm_stripe_stablecoin`, with the same internal self-test framing. aiseonode.com and v8predicts.com both render that one log, so one CDM run is one payment shown on both pages, not two payments.
