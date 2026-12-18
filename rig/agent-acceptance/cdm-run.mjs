@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+// CDM leg of the CertifiedData agent acceptance rig. See README.md.
+//
+//   node cdm-run.mjs            direct x402 $0.01 micro notarization
+//   node cdm-run.mjs --stripe   separate check of the $0.02 Stripe stablecoin micro path
+//
+// Internal self-test. It buys only when all of these hold: RIG_MODE is not dry_run, the rail is
+// payable, the 402 matches the fixed price and recipient, the payer key is configured, and the
+// expected recipient secret is configured. Otherwise it records skips with the reason and signs nothing.
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { privateKeyToAccount } from "viem/accounts";
+import { FRAMING, isAddress, sameAddress } from "./lib/config.mjs";
+import { check, makeLog, redact } from "./lib/util.mjs";
+import { usdcBalance, waitForReceipt, usdcTransfers } from "./lib/onchain.mjs";
+import { publishRun, RESULT_SCHEMA } from "./lib/publish.mjs";
+import { reportHtml } from "./lib/media.mjs";
+import {
+  CDM_ORIGIN, CDM_RAILS, cdmArtifactDigest, fetchCdmCatalog, checkCdmCatalog, fetchCdmChallenge, validateCdmChallenge,
+  makeCdmClient, signCdmHeader, paidCdmPost, checkCdmSettled, checkCdmDelivery, verifyCdmEvidenceOffline, checkCdmReplay,
+} from "./lib/cdm.mjs";
+
+const env = process.env;
+const railKey = process.argv.includes("--stripe") ? "stripe" : "direct";
+const rail = CDM_RAILS[railKey];
+const { log } = makeLog();
+const startedAt = new Date().toISOString();
+const runId = startedAt.replace(/[:.]/g, "-").replace(/-\d{3}Z$/, "Z") + "-cdm-" + railKey + (env.GITHUB_RUN_ID ? "-" + env.GITHUB_RUN_ID : "");
+const resultsDir = resolve(env.RESULTS_DIR || "out/agent-acceptance-rig");
+const expectedPayTo = isAddress(railKey === "stripe" ? env.RIG_CDM_STRIPE_EXPECTED_PAYTO : env.RIG_EXPECTED_PAYTO)
+  ? (railKey === "stripe" ? env.RIG_CDM_STRIPE_EXPECTED_PAYTO : env.RIG_EXPECTED_PAYTO) : null;
+const rawKey = (env.RIG_PAYER_PRIVATE_KEY || "").trim();
+
+const checks = [];
+const add = (rows) => { for (const r of [].concat(rows)) { checks.push(r); log((r.status === "pass" ? "✓ " : r.status === "fail" ? "✗ " : "– ") + r.name + (r.detail ? "  · " + r.detail : "")); } };
+const PAID_STEPS = [
+  ["cdm.payment.settled", "Payment settled and the notarization was delivered"],
+  ["cdm.onchain.transfer", "Exactly " + rail.label.replace(/ .*/, "") + " USDC moved onchain, payer to recipient"],
+  ["cdm.delivery", "Delivery is the micro notarization of the digest the rig submitted"],
+  ["cdm.evidence.offline", "Delivered evidence verifies OFFLINE with the public verify.mjs"],
+  ["cdm.payment.replay", "Replaying the identical payment redelivers the same evidence with no second charge"],
+  ["cdm.onchain.no_second_charge", "Payer balance went down by exactly the price across pay and replay"],
+];
+const skipPaid = (why) => PAID_STEPS.map(([id, name]) => check(id, name, "skip", why));
+
+log("CertifiedData agent acceptance rig · CDM leg (" + rail.label + ") · run " + runId);
+log(FRAMING);
+log("endpoint: POST " + CDM_ORIGIN + rail.path + " · artifact sha256 " + cdmArtifactDigest().slice(0, 12) + "… (hashed locally)");
+
+const cat = await fetchCdmCatalog().catch(() => ({ status: 0, json: null }));
+const c = checkCdmCatalog(cat, railKey);
+add(c.rows);
+
+let ch = null, v = { rows: [], requirement: null, paused: false };
+try { ch = await fetchCdmChallenge(railKey); v = validateCdmChallenge(ch, railKey, expectedPayTo); add(v.rows); }
+catch (e) { add(check("cdm.challenge", "Unpaid request gets HTTP 402", "fail", e.message)); }
+const challengePayTo = ch?.paymentRequired?.accepts?.[0]?.payTo ?? null;
+
+let tx = null, evidenceDoc = null, verification = "not run", replayNote = "not run";
+const amount = BigInt(rail.amountAtomic);
+if (env.RIG_MODE === "dry_run") add(skipPaid("RIG_MODE=dry_run"));
+else if (v.paused) add(skipPaid("not paid: CDM is paused on this rail"));
+else if (!v.requirement) add(skipPaid("not paid: the challenge failed validation, so nothing was signed"));
+else if (!c.payable) add(skipPaid("not paid: the catalog does not mark this rail payable"));
+else if (!rawKey) add(skipPaid("not paid: no payer wallet configured yet"));
+else if (!expectedPayTo) add(skipPaid("not paid: the expected recipient secret is not configured"));
+else {
+  let account = null;
+  try { account = privateKeyToAccount(rawKey.startsWith("0x") ? rawKey : "0x" + rawKey); } catch { account = null; }
+  if (!account) add(skipPaid("not paid: RIG_PAYER_PRIVATE_KEY is not a valid key"));
+  else if (sameAddress(account.address, expectedPayTo)) add(skipPaid("not paid: the payer wallet must not be the recipient"));
+  else {
+    const payer = account.address;
+    const before = await usdcBalance(payer).catch(() => null);
+    if (before !== null && before < amount) add(skipPaid("not paid: the payer wallet holds less than " + rail.label));
+    else {
+      const { client, authorizationsCreated } = makeCdmClient(account, railKey, expectedPayTo);
+      const header = await signCdmHeader(client, ch.paymentRequired);
+      const first = await paidCdmPost(railKey, header);
+      const settled = checkCdmSettled(first);
+      add(settled.row);
+      tx = settled.tx;
+      if (tx) {
+        const receipt = await waitForReceipt(tx);
+        const transfers = usdcTransfers(receipt);
+        const match = transfers.filter((t) => sameAddress(t.from, payer) && sameAddress(t.to, expectedPayTo));
+        const tok = !!receipt && receipt.status === "0x1" && transfers.length === 1 && match.length === 1 && match[0].value === amount;
+        add(check("cdm.onchain.transfer", PAID_STEPS[1][1], tok ? "pass" : "fail", transfers.length + " USDC transfer(s); matching " + match.length));
+        add(checkCdmDelivery(first.body, railKey));
+        const off = await verifyCdmEvidenceOffline(first.body?.evidence);
+        verification = off.status;
+        add(off);
+        if (first.body?.evidence) evidenceDoc = { evidence: first.body.evidence, share: first.body.share ?? null, note: "Internal self-test delivery. No payment header or receipt is stored here." };
+        const replay = await paidCdmPost(railKey, header);
+        const rr = checkCdmReplay(first, replay, tx);
+        replayNote = rr.status;
+        add(rr);
+        await new Promise((ok) => setTimeout(ok, 4000));
+        const after = await usdcBalance(payer).catch(() => null);
+        const spent = before !== null && after !== null ? before - after : null;
+        add(check("cdm.onchain.no_second_charge", PAID_STEPS[5][1], spent === amount ? "pass" : "fail", spent === null ? "balance unreadable" : "spent " + spent + " atomic"));
+      } else {
+        add(skipPaid("no settlement, so nothing further to check").slice(1));
+      }
+      add(check("cdm.client.limits", "Client signed at most one authorization, capped at " + rail.maxPerPayment, authorizationsCreated() <= 1 ? "pass" : "fail", authorizationsCreated() + " authorization(s)"));
+    }
+  }
+}
+
+const passed = checks.filter((x) => x.status === "pass").length;
+const failed = checks.filter((x) => x.status === "fail").length;
+const skipped = checks.filter((x) => x.status === "skip").length;
+const overall = failed ? "fail" : tx ? "pass" : "dry_run_pass";
+let result = {
+  schema: RESULT_SCHEMA,
+  run_id: runId,
+  rail: rail.rail,
+  internal_self_test: true,
+  framing: FRAMING,
+  started_at: startedAt,
+  finished_at: new Date().toISOString(),
+  mode: tx ? "paid" : "dry_run",
+  endpoint: "POST " + CDM_ORIGIN + rail.path,
+  product: { slug: "cdm_micro_notarization_v1", title: "Signed Micro Notarization (" + rail.label + ")", url: CDM_ORIGIN + "/api/machine/catalog" },
+  expected: { network: "eip155:8453", amount_atomic: rail.amountAtomic, merchant: "compared against a secret; not published by the rig" },
+  summary: {
+    overall, passed, failed, skipped,
+    rail: rail.rail,
+    product: { slug: "cdm_micro_notarization_v1", title: "Signed Micro Notarization (" + rail.label + ")", url: CDM_ORIGIN + "/api/machine/catalog" },
+    dataset: null,
+    amount_usd: tx ? rail.amountUsd : null,
+    network: "eip155:8453",
+    tx_hash: tx,
+    receipt_id: null,
+    buyer_receipt_id: null,
+    cdr_record_id: null,
+    cdr_record_sha256: null,
+    verification,
+    replay: replayNote,
+  },
+  checks,
+  tools: { verifier: CDM_ORIGIN + "/spec/evidence/v1/verify.mjs", x402: "@x402/core + @x402/evm", node: process.version },
+  workflow_run_url: env.GITHUB_RUN_ID ? env.GITHUB_SERVER_URL + "/" + env.GITHUB_REPOSITORY + "/actions/runs/" + env.GITHUB_RUN_ID : null,
+};
+const secrets = [expectedPayTo, challengePayTo].filter(isAddress);
+result = redact(result, secrets);
+log((overall === "fail" ? "✗ FAIL" : overall === "pass" ? "✓ PASS" : "✓ DRY RUN PASS") + " · " + passed + " passed, " + failed + " failed, " + skipped + " skipped");
+
+mkdirSync(resultsDir, { recursive: true });
+const artifacts = { report: { name: "report.html", bytes: reportHtml(result) } };
+if (evidenceDoc) artifacts.evidence = { name: "evidence.json", bytes: JSON.stringify(redact(evidenceDoc, secrets), null, 2) + "\n" };
+const entry = publishRun(resultsDir, result, artifacts);
+if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, "result_path=" + join(resultsDir, "runs", runId, "result.json") + "\nrun_id=" + runId + "\noverall=" + overall + "\n");
+log("published " + entry.files.result);
+process.exitCode = failed ? 1 : 0;
