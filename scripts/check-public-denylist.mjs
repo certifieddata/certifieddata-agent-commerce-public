@@ -28,6 +28,8 @@ for (const [category, hashes] of Object.entries(config.categories || {})) {
   for (const h of hashes) hashToCategory.set(String(h).toLowerCase(), category);
 }
 
+const blockedFilenames = new Set((config.blockedFilenames || []).map((h) => String(h).toLowerCase()));
+
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const strip = (s) => s.replace(/^[./-]+|[./-]+$/g, "");
 
@@ -58,12 +60,19 @@ function candidates(line) {
   return out;
 }
 
-const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })
+const allFiles = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })
   .split("\0")
-  .filter(Boolean)
+  .filter(Boolean);
+const files = allFiles
   .filter((f) => !exclude.has(f) && !f.split("/").includes("node_modules"));
 
 const hits = [];
+// Filename check: every tracked file's lowercased basename is compared against hashed blocked names.
+// Runs over all tracked files (including excluded ones) since a blocked filename must never be published.
+for (const f of allFiles) {
+  const h = sha(f.split("/").pop().toLowerCase());
+  if (blockedFilenames.has(h)) hits.push(`${f}  [blocked filename] ${h.slice(0, 12)}`);
+}
 for (const f of files) {
   let buf;
   try { buf = readFileSync(join(root, f)); } catch { continue; } // deleted / submodule
@@ -88,4 +97,4 @@ if (hits.length) {
   for (const h of hits) console.error("  " + h);
   process.exit(1);
 }
-console.log(`Public denylist check passed (${files.length} tracked files, ${hashToCategory.size} hashed tokens).`);
+console.log(`Public denylist check passed (${files.length} tracked files, ${hashToCategory.size} hashed tokens, ${blockedFilenames.size} blocked filenames).`);

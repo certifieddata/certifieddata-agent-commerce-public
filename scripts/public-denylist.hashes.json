@@ -1,5 +1,12 @@
 {
   "algorithm": "sha256-lowercase",
+  "blockedFilenames": [
+    "2b37ace46896879b2aefe1fbb798c4a27b8edfde012ad89d5c1fa7d826c6d3e9",
+    "2d0a8c43913c1ebd44ca075d41316d5896bb5c3b28437b5a9d1ff2e21716b0c5",
+    "cbb9e7f11c9d4e77c7a558e18684770e646b404a2289917caa4f11149bf4837e",
+    "dfb04e60f944cfb93e2e7d39e2851062f50caed11b27cb6d37344c779ab8c03a",
+    "f4b500061925af00f2c55c7c383cdf5840d96a14f367dd4e0f5be76f9cdddd2f"
+  ],
   "categories": {
     "private boundary docs": [
       "2e54848327cb3bdb36b3b9d6757308a1adf3e52524118db7804e1592de79bca7",
@@ -32,7 +39,10 @@
     ],
     "internal field names": [
       "19c0b5612e922f805e1928f9df589576d6678a211670bdcb16818e5f5273aee3",
-      "4dd2288744414ec6be22c54d73a659215d1ee30aa5d30b350a21c2ecec485859"
+      "33a691b44dce54cfa4e3cebf5dfb2979a07bf6e409e2612fe4c3eaded815c684",
+      "4dd2288744414ec6be22c54d73a659215d1ee30aa5d30b350a21c2ecec485859",
+      "9ec2761e8984283c26566e58f1a2159fe269379e335215c14d1b15c783e6c0b2",
+      "bebb0b753f6c0d857b5f85d173de6683b0ccc84f45a8e417d7cfe962bd107e68"
     ],
     "private repo / internal domains": [
       "21dc13dc91b165352a96c9f916134a88661cb21a4051abd075e3294281437bab",
@@ -40,6 +50,9 @@
     ]
   },
   "allowHashInFiles": {
+    "9ec2761e8984283c26566e58f1a2159fe269379e335215c14d1b15c783e6c0b2": [
+      "packages/mcp-server/src/server.ts"
+    ],
     "4dd2288744414ec6be22c54d73a659215d1ee30aa5d30b350a21c2ecec485859": [
       "packages/mcp-server/src/server.ts"
     ],
