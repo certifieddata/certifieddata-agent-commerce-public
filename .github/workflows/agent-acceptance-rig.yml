@@ -133,6 +133,17 @@ jobs:
             ${{ steps.cdm_direct.outputs.result_path }}
             ${{ steps.cdm_stripe.outputs.result_path }}
 
+      # Keep a downloadable copy of every result on the workflow run itself, so the
+      # proof survives even if the push to rig-results below fails.
+      - name: Save results as a run artifact
+        if: always() && (steps.rig.outputs.run_id != '' || steps.stripe.outputs.run_id != '' || steps.cdm_direct.outputs.run_id != '' || steps.cdm_stripe.outputs.run_id != '')
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-acceptance-rig-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/agent-acceptance-rig
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Publish to rig-results
         if: steps.rig.outputs.run_id != '' || steps.stripe.outputs.run_id != '' || steps.cdm_direct.outputs.run_id != '' || steps.cdm_stripe.outputs.run_id != ''
         working-directory: results
@@ -145,7 +156,32 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "rig: run $RUN_ID ($OVERALL; stripe leg $STRIPE_OVERALL)"
-          git push origin rig-results
+          # A push can fail on a transient network timeout or because another run
+          # updated rig-results first. Retry, and rebase onto the remote each time.
+          pushed=false
+          for attempt in 1 2 3 4 5; do
+            if git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 push origin HEAD:rig-results; then
+              pushed=true
+              break
+            fi
+            echo "Push attempt $attempt failed; retrying."
+            sleep $((attempt * 10))
+            git fetch origin rig-results || true
+            git rebase origin/rig-results || { git rebase --abort || true; }
+          done
+          if [ "$pushed" != true ]; then
+            echo "::error::Could not push results to rig-results after 5 attempts. The results are still saved as this run's artifact."
+            exit 1
+          fi
+          remote_sha=$(git ls-remote origin refs/heads/rig-results | cut -f1)
+          local_sha=$(git rev-parse HEAD)
+          if [ "$remote_sha" != "$local_sha" ] && ! git merge-base --is-ancestor "$local_sha" "$remote_sha" 2>/dev/null; then
+            if ! git fetch origin rig-results || ! git merge-base --is-ancestor "$local_sha" origin/rig-results; then
+              echo "::error::rig-results on GitHub does not contain this run's commit $local_sha."
+              exit 1
+            fi
+          fi
+          echo "Published results to rig-results at $local_sha."
 
       - name: Fail the job when a check failed
         if: steps.rig.outcome != 'success' || steps.stripe.outcome != 'success' || steps.cdm_direct.outcome == 'failure' || steps.cdm_stripe.outcome == 'failure'
