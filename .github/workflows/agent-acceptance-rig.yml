@@ -103,10 +103,10 @@ jobs:
           RIG_STRIPE_TEST_SECRET_KEY: ${{ secrets.RIG_STRIPE_TEST_SECRET_KEY }}
         run: node stripe-run.mjs
 
-      # CDM legs: the $0.01 direct x402 micro notarization, then the $0.02 Stripe stablecoin micro path
-      # as a separate check. On demand only, so the nightly log is unchanged unless someone asks.
+      # CDM legs: the three $0.01 micro products (notarization, action attestation, micro dataset) on the
+      # direct x402 rail, then the same three on the Stripe stablecoin rail as a separate check. On demand only, so the nightly log is unchanged unless someone asks.
       # While CDM is paused both legs record skips and sign nothing. Same log, same internal self-test label.
-      - name: Run the CDM direct leg ($0.01)
+      - name: Run the CDM direct legs ($0.01, three micro products)
         id: cdm_direct
         if: github.event_name == 'workflow_dispatch' && inputs.cdm != 'off'
         continue-on-error: true
@@ -117,7 +117,7 @@ jobs:
           RIG_EXPECTED_PAYTO: ${{ secrets.RIG_EXPECTED_PAYTO }}
         run: node cdm-run.mjs
 
-      - name: Run the CDM Stripe stablecoin leg (explicit expected price)
+      - name: Run the CDM Stripe stablecoin legs (explicit expected price, three micro products)
         id: cdm_stripe
         if: github.event_name == 'workflow_dispatch' && inputs.cdm != 'off'
         continue-on-error: true
@@ -136,8 +136,8 @@ jobs:
           subject-path: |
             ${{ steps.rig.outputs.result_path }}
             ${{ steps.stripe.outputs.result_path }}
-            ${{ steps.cdm_direct.outputs.result_path }}
-            ${{ steps.cdm_stripe.outputs.result_path }}
+            ${{ steps.cdm_direct.outputs.result_paths || steps.cdm_direct.outputs.result_path }}
+            ${{ steps.cdm_stripe.outputs.result_paths || steps.cdm_stripe.outputs.result_path }}
 
       # Keep a downloadable copy of every result on the workflow run itself, so the
       # proof survives even if the push to rig-results below fails.
