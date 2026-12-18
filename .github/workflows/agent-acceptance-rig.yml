@@ -23,13 +23,13 @@ on:
       cdm:
         description: "also run the CDM legs (off by default; on demand only). pay buys only if CDM is payable and the payer secrets exist"
         type: choice
-        options: [off, dry_run, pay]
-        default: off
+        options: ["off", "dry_run", "pay"]
+        default: "off"
       cdm_stripe_price_cents:
-        description: "Explicit expected Stripe CDM price; use 1 only after the $0.01 cutover is approved"
+        description: "Explicit expected Stripe CDM price in cents ($0.01 live default)"
         type: choice
-        options: ["2", "1"]
-        default: "2"
+        options: ["1", "2"]
+        default: "1"
       cdm_products:
         description: "which CDM products the CDM legs check: three (notarization, attestation, micro dataset) or evidence (Portable Consequential Evidence only)"
         type: choice
@@ -113,7 +113,7 @@ jobs:
       # While CDM is paused both legs record skips and sign nothing. Same log, same internal self-test label.
       - name: Run the CDM direct legs ($0.01, three micro products)
         id: cdm_direct
-        if: github.event_name == 'workflow_dispatch' && inputs.cdm != 'off'
+        if: github.event_name == 'workflow_dispatch' && (inputs.cdm == 'dry_run' || inputs.cdm == 'pay')
         continue-on-error: true
         env:
           RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
@@ -125,14 +125,14 @@ jobs:
 
       - name: Run the CDM Stripe stablecoin legs (explicit expected price, three micro products)
         id: cdm_stripe
-        if: github.event_name == 'workflow_dispatch' && inputs.cdm != 'off'
+        if: github.event_name == 'workflow_dispatch' && (inputs.cdm == 'dry_run' || inputs.cdm == 'pay')
         continue-on-error: true
         env:
           RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
           RIG_MODE: ${{ inputs.cdm == 'pay' && 'auto' || 'dry_run' }}
           RIG_PAYER_PRIVATE_KEY: ${{ secrets.RIG_PAYER_PRIVATE_KEY }}
           RIG_CDM_STRIPE_EXPECTED_PAYTO: ${{ secrets.RIG_CDM_STRIPE_EXPECTED_PAYTO }}
-          RIG_CDM_STRIPE_PRICE_CENTS: ${{ inputs.cdm_stripe_price_cents || '2' }}
+          RIG_CDM_STRIPE_PRICE_CENTS: ${{ inputs.cdm_stripe_price_cents || '1' }}
           RIG_CDM_PRODUCTS: ${{ inputs.cdm_products || 'three' }}
         run: node cdm-run.mjs --stripe
 

@@ -6,9 +6,10 @@ const payTo = "0x" + "11".repeat(20);
 const usdc = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const challenge = (amount, to = payTo) => ({ status: 402, body: {}, paymentRequired: { x402Version: 2, accepts: [{ scheme: "exact", network: "eip155:8453", amount, asset: usdc, payTo: to }] } });
 
-test("CDM prices are fixed: $0.01 direct, $0.02 Stripe", () => {
+test("CDM prices default to $0.01 on both rails", () => {
   assert.equal(CDM_RAILS.direct.amountAtomic, "10000");
-  assert.equal(CDM_RAILS.stripe.amountAtomic, "20000");
+  assert.equal(CDM_RAILS.stripe.amountAtomic, "10000");
+  assert.equal(CDM_RAILS.stripe.amountUsd, "0.01");
 });
 
 test("a paused rail is a skip, not a failure, and yields nothing to sign", () => {
@@ -21,13 +22,13 @@ test("a paused rail is a skip, not a failure, and yields nothing to sign", () =>
 test("the challenge must match the rail price and the expected recipient", () => {
   assert.ok(validateCdmChallenge(challenge("10000"), "direct", payTo).requirement);
   assert.equal(validateCdmChallenge(challenge("20000"), "direct", payTo).requirement, null);
-  assert.ok(validateCdmChallenge(challenge("20000"), "stripe", payTo).requirement);
-  assert.equal(validateCdmChallenge(challenge("10000"), "stripe", payTo).requirement, null);
+  assert.ok(validateCdmChallenge(challenge("10000"), "stripe", payTo).requirement);
+  assert.equal(validateCdmChallenge(challenge("20000"), "stripe", payTo).requirement, null);
   assert.equal(validateCdmChallenge(challenge("10000", "0x" + "22".repeat(20)), "direct", payTo).requirement, null);
 });
 
 test("catalog check reads the rail price and payable flag", () => {
-  const cat = { status: 200, json: { cdm: { products: [{ id: "cdm_micro_notarization_v1", price_usd: "0.01", stripe_price_usd: "0.02", payable: false, stripe_payable: false }] } } };
+  const cat = { status: 200, json: { cdm: { products: [{ id: "cdm_micro_notarization_v1", price_usd: "0.01", stripe_price_usd: "0.01", payable: false, stripe_payable: false }] } } };
   const d = checkCdmCatalog(cat, "direct");
   assert.equal(d.rows[0].status, "pass");
   assert.equal(d.payable, false);
@@ -38,20 +39,25 @@ test("delivery must be the notarization of the locally hashed artifact", () => {
   const good = { product: "cdm_micro_notarization_v1", evidence: { payload: { subject_sha256: cdmArtifactDigest(), kind: "delivered_document" } }, receipt: {}, payment: { amount_usd: "0.01" } };
   assert.equal(checkCdmDelivery(good, "direct").status, "pass");
   assert.equal(checkCdmDelivery({ ...good, evidence: { payload: { subject_sha256: "0".repeat(64) } } }, "direct").status, "fail");
-  assert.equal(checkCdmDelivery(good, "stripe").status, "fail");
+  assert.equal(checkCdmDelivery(good, "stripe").status, "pass");
+  assert.equal(checkCdmDelivery({ ...good, payment: { amount_usd: "0.02" } }, "stripe").status, "fail");
 });
 
 test("a paying client refuses to exist without the expected recipient", () => {
   assert.throws(() => makeCdmClient({}, "direct", null));
 });
 
-test("one-cent Stripe cutover requires an explicit operator choice; spend cap matches", () => {
+test("Stripe CDM expected price supports explicit 1 or 2 cents; spend cap matches", () => {
   const one = cdmRailsForExpectedPrice("1");
   assert.equal(one.stripe.amountAtomic, "10000");
   assert.equal(one.stripe.amountUsd, "0.01");
   assert.equal(one.stripe.maxPerPayment, "$0.01");
-  assert.equal(one.direct.amountAtomic,"10000");
-  assert.throws(()=>cdmRailsForExpectedPrice("3"));
+  assert.equal(one.direct.amountAtomic, "10000");
+  const two = cdmRailsForExpectedPrice("2");
+  assert.equal(two.stripe.amountAtomic, "20000");
+  assert.equal(two.stripe.amountUsd, "0.02");
+  assert.equal(two.stripe.maxPerPayment, "$0.02");
+  assert.throws(() => cdmRailsForExpectedPrice("3"));
 });
 
 test("all three micro products map to their paths on both rails", () => {

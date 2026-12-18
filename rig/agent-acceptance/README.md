@@ -111,7 +111,7 @@ Re-check the whole log yourself: node verify-log.mjs
 
 ## CDM legs (one-cent micro notarization)
 
-`node cdm-run.mjs` checks the three $0.01 direct x402 micro products: Signed Micro Notarization, Signed Action Attestation, and Micro Certified Dataset. `node cdm-run.mjs --stripe` runs the same three products on the Stripe stablecoin rail as a separate check. The Stripe price expected by the rig is $0.02 unless `RIG_CDM_STRIPE_PRICE_CENTS=1` (workflow input `cdm_stripe_price_cents=1`) selects the one-cent price. Use `--product=notarize`, `--product=attest` or `--product=dataset` to run one product. Each product publishes its own result row.
+`node cdm-run.mjs` checks the three $0.01 direct x402 micro products: Signed Micro Notarization, Signed Action Attestation, and Micro Certified Dataset. `node cdm-run.mjs --stripe` runs the same three products on the Stripe stablecoin rail as a separate check. The Stripe price expected by the rig defaults to $0.01 (`RIG_CDM_STRIPE_PRICE_CENTS=1`, workflow input `cdm_stripe_price_cents=1`). Use `--product=notarize`, `--product=attest` or `--product=dataset` to run one product. Each product publishes its own result row.
 
 For the dataset, the rig rebuilds the deterministic synthetic CSV locally and checks that the delivered bytes and the evidence subject match it. For the attestation, the evidence must be about the submitted digest and carry kind `executed_task`.
 

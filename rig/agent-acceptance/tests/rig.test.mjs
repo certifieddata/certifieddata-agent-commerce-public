@@ -131,3 +131,55 @@ test("the log and CSV name the product that was bought", () => {
   assert.ok(csv.includes(product.url));
   assert.ok(verifyChain(readLog(dir).runs).ok);
 });
+
+
+import { generateKeyPairSync, sign as edSign } from "node:crypto";
+import { verifyReceipt } from "../lib/verify.mjs";
+import { checkExplorer } from "../lib/onchain.mjs";
+import { sha256Hex } from "../lib/util.mjs";
+
+test("verifyReceipt normalizes optional sha256: prefix on receipt.binding and still rejects genuinely different hashes", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const pubPem = publicKey.export({ type: "spki", format: "pem" }).toString();
+  const recHash = "693e065eaa63212107e5131b26c4e67e62517db0a007f7005002fa07e86a73ab";
+  const manHash = "a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccddeeff";
+  const makeReceipt = (recordSha, manifestSha) => {
+    const canonical = JSON.stringify({ delivered: { cdr: { record_sha256: recordSha, manifest_sha256: manifestSha } } });
+    const buf = Buffer.from(canonical, "utf8");
+    return {
+      canonical_payload: canonical,
+      record_hash: "sha256:" + sha256Hex(buf),
+      signature_alg: "Ed25519",
+      signature: edSign(null, buf, privateKey).toString("base64"),
+      key_id: "ed25519-test",
+    };
+  };
+
+  const prefixed = verifyReceipt(makeReceipt("sha256:" + recHash, "sha256:" + manHash), pubPem, { record_sha256: recHash, manifest_sha256: manHash });
+  assert.equal(prefixed.rows.find((r) => r.id === "receipt.binding").status, "pass");
+
+  const different = verifyReceipt(makeReceipt("sha256:" + "0".repeat(64), "sha256:" + manHash), pubPem, { record_sha256: recHash, manifest_sha256: manHash });
+  assert.equal(different.rows.find((r) => r.id === "receipt.binding").status, "fail");
+
+  const malformed = verifyReceipt(makeReceipt("sha256:not-a-hash", "sha256:" + manHash), pubPem, { record_sha256: "not-a-hash", manifest_sha256: manHash });
+  assert.equal(malformed.rows.find((r) => r.id === "receipt.binding").status, "fail");
+});
+
+test("checkExplorer falls back to Base RPC receipt when BaseScan returns 403 and Blockscout fails, and fails on missing/reverted receipt", async () => {
+  const tx = "0x" + "ab".repeat(32);
+  const blockedExplorers = (rpcResult) => async (url) => {
+    if (url.includes("basescan.org")) return new Response("Forbidden", { status: 403 });
+    if (url.includes("blockscout.com")) return new Response("<!DOCTYPE html>blocked", { status: 200 });
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: rpcResult }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+
+  const ok = await checkExplorer(tx, { fetchImpl: blockedExplorers({ transactionHash: tx, status: "0x1", blockNumber: "0x1234" }) });
+  assert.equal(ok.status, "pass");
+  assert.match(ok.detail, /Base RPC confirms settled tx/);
+
+  const reverted = await checkExplorer(tx, { fetchImpl: blockedExplorers({ transactionHash: tx, status: "0x0", blockNumber: "0x1234" }) });
+  assert.equal(reverted.status, "fail");
+
+  const missing = await checkExplorer(tx, { fetchImpl: blockedExplorers(null) });
+  assert.equal(missing.status, "fail");
+});

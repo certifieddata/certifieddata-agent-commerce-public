@@ -76,10 +76,19 @@ export function verifyReceipt(receipt, publicKeyPem, cdrInfo) {
     (hashOk ? "hash ok" : "hash mismatch") + ", " + (sigOk ? "signature ok" : "signature bad") + ", key " + receipt.key_id));
   let payload = null;
   try { payload = JSON.parse(canonical.toString("utf8")); } catch { /* reported below */ }
+  const normSha256 = (v) => {
+    if (typeof v !== "string") return null;
+    const m = v.trim().match(/^(?:sha256:)?([0-9a-f]{64})$/i);
+    return m ? m[1].toLowerCase() : null;
+  };
   const bound = payload?.delivered?.cdr;
-  const bindOk = bound && cdrInfo && bound.record_sha256 === cdrInfo.record_sha256 && bound.manifest_sha256 === cdrInfo.manifest_sha256;
+  const boundRecord = normSha256(bound?.record_sha256);
+  const advRecord = normSha256(cdrInfo?.record_sha256);
+  const boundManifest = normSha256(bound?.manifest_sha256);
+  const advManifest = normSha256(cdrInfo?.manifest_sha256);
+  const bindOk = Boolean(boundRecord && advRecord && boundManifest && advManifest && boundRecord === advRecord && boundManifest === advManifest);
   rows.push(check("receipt.binding", "Receipt names the same record the 402 advertised", bindOk ? "pass" : "fail",
-    bindOk ? "record " + cdrInfo.record_sha256.slice(0, 12) + "…" : "record or manifest hash differs"));
+    bindOk ? "record " + advRecord.slice(0, 12) + "…" : "record or manifest hash differs"));
   return { rows, payload };
 }
 
