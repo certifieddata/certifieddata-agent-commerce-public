@@ -1,0 +1,129 @@
+{
+  "schema": "certifieddata.agent-acceptance-rig.result.v1",
+  "run_id": "2026-12-18T18-31-23Z-cdm-stripe-50361086182",
+  "rail": "cdm_stripe_stablecoin",
+  "internal_self_test": true,
+  "framing": "Internal self-test run by CertifiedData against its own live endpoint, with its own test wallet. It is not independent adoption, not a customer purchase, and not a Transaction Zero or Standard Zero milestone.",
+  "started_at": "2026-12-18T18:31:23.199Z",
+  "finished_at": "2026-12-18T18:31:23.757Z",
+  "mode": "dry_run",
+  "endpoint": "POST https://certifieddata.io/api/cdm/stripe/notarize",
+  "product": {
+    "slug": "cdm_micro_notarization_v1",
+    "title": "Signed Micro Notarization ($0.02 Stripe stablecoin)",
+    "url": "https://certifieddata.io/api/machine/catalog"
+  },
+  "expected": {
+    "network": "eip155:8453",
+    "amount_atomic": "20000",
+    "merchant": "compared against a secret; not published by the rig"
+  },
+  "summary": {
+    "overall": "dry_run_pass",
+    "passed": 6,
+    "failed": 0,
+    "skipped": 7,
+    "rail": "cdm_stripe_stablecoin",
+    "product": {
+      "slug": "cdm_micro_notarization_v1",
+      "title": "Signed Micro Notarization ($0.02 Stripe stablecoin)",
+      "url": "https://certifieddata.io/api/machine/catalog"
+    },
+    "dataset": null,
+    "amount_usd": null,
+    "network": "eip155:8453",
+    "tx_hash": null,
+    "receipt_id": null,
+    "buyer_receipt_id": null,
+    "cdr_record_id": null,
+    "cdr_record_sha256": null,
+    "verification": "not run",
+    "replay": "not run"
+  },
+  "checks": [
+    {
+      "id": "cdm.catalog",
+      "name": "Machine catalog lists Signed Micro Notarization at $0.02 Stripe stablecoin",
+      "status": "pass",
+      "detail": "price 0.02"
+    },
+    {
+      "id": "cdm.challenge",
+      "name": "Unpaid request gets HTTP 402",
+      "status": "pass",
+      "detail": "HTTP 402 payment_required"
+    },
+    {
+      "id": "cdm.challenge.version",
+      "name": "x402 version 2, one way to pay",
+      "status": "pass",
+      "detail": "x402Version 2, 1 option(s)"
+    },
+    {
+      "id": "cdm.challenge.network",
+      "name": "Scheme exact on Base mainnet",
+      "status": "pass",
+      "detail": "exact eip155:8453"
+    },
+    {
+      "id": "cdm.challenge.amount",
+      "name": "Price is exactly 20000 atomic USDC ($0.02 Stripe stablecoin)",
+      "status": "pass",
+      "detail": "amount 20000"
+    },
+    {
+      "id": "cdm.challenge.asset",
+      "name": "Asset is native USDC on Base",
+      "status": "pass",
+      "detail": "checked"
+    },
+    {
+      "id": "cdm.challenge.payto",
+      "name": "payTo is the expected recipient for this rail",
+      "status": "skip",
+      "detail": "expected recipient secret not configured; format checked only"
+    },
+    {
+      "id": "cdm.payment.settled",
+      "name": "Payment settled and the notarization was delivered",
+      "status": "skip",
+      "detail": "not paid: the expected recipient secret is not configured"
+    },
+    {
+      "id": "cdm.onchain.transfer",
+      "name": "Exactly $0.02 USDC moved onchain, payer to recipient",
+      "status": "skip",
+      "detail": "not paid: the expected recipient secret is not configured"
+    },
+    {
+      "id": "cdm.delivery",
+      "name": "Delivery is the micro notarization of the digest the rig submitted",
+      "status": "skip",
+      "detail": "not paid: the expected recipient secret is not configured"
+    },
+    {
+      "id": "cdm.evidence.offline",
+      "name": "Delivered evidence verifies OFFLINE with the public verify.mjs",
+      "status": "skip",
+      "detail": "not paid: the expected recipient secret is not configured"
+    },
+    {
+      "id": "cdm.payment.replay",
+      "name": "Replaying the identical payment redelivers the same evidence with no second charge",
+      "status": "skip",
+      "detail": "not paid: the expected recipient secret is not configured"
+    },
+    {
+      "id": "cdm.onchain.no_second_charge",
+      "name": "Payer balance went down by exactly the price across pay and replay",
+      "status": "skip",
+      "detail": "not paid: the expected recipient secret is not configured"
+    }
+  ],
+  "tools": {
+    "verifier": "https://certifieddata.io/spec/evidence/v1/verify.mjs",
+    "x402": "@x402/core + @x402/evm",
+    "node": "v20.20.2"
+  },
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50361086182"
+}

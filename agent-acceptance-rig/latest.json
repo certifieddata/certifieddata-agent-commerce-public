@@ -1,8 +1,8 @@
 {
-  "run_id": "2026-12-18T18-20-05Z-cdm-stripe-50359020798",
+  "run_id": "2026-12-18T18-31-23Z-cdm-stripe-50361086182",
   "rail": "cdm_stripe_stablecoin",
-  "started_at": "2026-12-18T18:20:05.446Z",
-  "finished_at": "2026-12-18T18:20:05.841Z",
+  "started_at": "2026-12-18T18:31:23.199Z",
+  "finished_at": "2026-12-18T18:31:23.757Z",
   "mode": "dry_run",
   "overall": "dry_run_pass",
   "product": {
@@ -22,16 +22,16 @@
   "verification": "not run",
   "replay": "not run",
   "checks": {
-    "passed": 1,
+    "passed": 6,
     "failed": 0,
     "skipped": 7
   },
   "files": {
-    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T18-20-05Z-cdm-stripe-50359020798/result.json",
-    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T18-20-05Z-cdm-stripe-50359020798/report.html"
+    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T18-31-23Z-cdm-stripe-50361086182/result.json",
+    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-18T18-31-23Z-cdm-stripe-50361086182/report.html"
   },
-  "result_sha256": "121e13fe277f538ce65df36428ea45b5573e0701f69192272667fe07bbcfa4f9",
-  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50359020798",
-  "prev_entry_sha256": "4c1a541f14349ec7e9cef89ee2553df0f2a18173694628d269f5b9a5613eede6",
-  "entry_sha256": "9415a810ebd23f2eaa34d59d8db8e8a5ca83447a0167e7b290804eade415f484"
+  "result_sha256": "898f7873f50c2e40203943d70e9d1db9e8d7546c8a2fe0aeac6be099806bd9e7",
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50361086182",
+  "prev_entry_sha256": "82e05f40b05b9bfcf9c3f05377847d7c2209a91302c797396a10c0b22a239ce9",
+  "entry_sha256": "b7976d50a48ee4d681600aff7f910ddbe7143698acb8a45177a6ec6180eeaef2"
 }
