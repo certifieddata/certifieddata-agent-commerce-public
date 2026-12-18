@@ -16,7 +16,7 @@ import { usdcBalance, waitForReceipt, usdcTransfers } from "./lib/onchain.mjs";
 import { publishRun, RESULT_SCHEMA } from "./lib/publish.mjs";
 import { reportHtml } from "./lib/media.mjs";
 import {
-  CDM_ORIGIN, CDM_RAILS, cdmArtifactDigest, fetchCdmCatalog, checkCdmCatalog, fetchCdmChallenge, validateCdmChallenge,
+  CDM_ORIGIN, CDM_VERIFIER_SOURCE, CDM_RAILS, cdmArtifactDigest, fetchCdmCatalog, checkCdmCatalog, fetchCdmChallenge, validateCdmChallenge,
   makeCdmClient, signCdmHeader, paidCdmPost, checkCdmSettled, checkCdmDelivery, verifyCdmEvidenceOffline, checkCdmReplay,
 } from "./lib/cdm.mjs";
 
@@ -139,7 +139,7 @@ let result = {
     replay: replayNote,
   },
   checks,
-  tools: { verifier: CDM_ORIGIN + "/spec/evidence/v1/verify.mjs", x402: "@x402/core + @x402/evm", node: process.version },
+  tools: { verifier: CDM_VERIFIER_SOURCE, x402: "@x402/core + @x402/evm", node: process.version },
   workflow_run_url: env.GITHUB_RUN_ID ? env.GITHUB_SERVER_URL + "/" + env.GITHUB_REPOSITORY + "/actions/runs/" + env.GITHUB_RUN_ID : null,
 };
 const secrets = [expectedPayTo, challengePayTo].filter(isAddress);

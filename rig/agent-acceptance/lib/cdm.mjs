@@ -12,7 +12,8 @@ import { b64json, check, fetchWithTimeout, sha256Hex } from "./util.mjs";
 export const CDM_ORIGIN = process.env.RIG_CDM_ORIGIN || "https://certifieddata.io";
 export const CDM_CATALOG_PATH = "/api/machine/catalog";
 export const CDM_KEYS_URL = "https://certifieddata.io/.well-known/signing-keys.json";
-export const CDM_VERIFIER_URL = "https://certifieddata.io/spec/evidence/v1/verify.mjs";
+export const CDM_VERIFIER_SOURCE = "vendored public evidence verifier sha256:b4279f9fb07586d8c019b0cba43c69ea803181f1e2a53a4fdbdebb974b65f1ed";
+import { verifyCdmInChild, readCdmKeys } from "./cdm-verify-child.mjs";
 
 export const CDM_RAILS = Object.freeze({
   direct: Object.freeze({ rail: "cdm_direct_x402", path: "/api/cdm/notarize", amountAtomic: "10000", amountUsd: "0.01", maxPerPayment: "$0.01", label: "$0.01 direct x402" }),
@@ -132,26 +133,16 @@ export function checkCdmDelivery(body, railKey) {
     ok ? "pass" : "fail", "product " + (body?.product ?? "missing") + ", subject matches " + (subject === digest) + ", amount " + (body?.payment?.amount_usd ?? "missing"));
 }
 
-/**
- * Offline verification with the public reference verifier, fetched from certifieddata.io.
- * The artifact bytes never left the rig; only their digest was submitted.
- */
+/** Offline verification using a committed verifier in a credential-free child. */
 export async function verifyCdmEvidenceOffline(evidence) {
-  const name = "Delivered evidence verifies OFFLINE with the public verify.mjs";
+  const name = "Delivered evidence verifies OFFLINE with pinned public verify.mjs";
   try {
-    const [v, k] = await Promise.all([fetchWithTimeout(CDM_VERIFIER_URL), fetchWithTimeout(CDM_KEYS_URL)]);
-    if (v.status !== 200 || k.status !== 200) return check("cdm.evidence.offline", name, "fail", "verifier HTTP " + v.status + ", keys HTTP " + k.status);
-    const src = await v.text();
-    const keys = await k.json();
-    const mod = await import("data:text/javascript;base64," + Buffer.from(src, "utf8").toString("base64"));
-    try {
-      const out = mod.verifyPassport(evidence, keys, cdmArtifactDigest());
-      return check("cdm.evidence.offline", name, out?.verified === true ? "pass" : "fail", "verified " + out?.verified + ", key " + out?.key_id + (out?.key_retired ? " (retired)" : ""));
-    } catch (e) {
-      return check("cdm.evidence.offline", name, "fail", e.message);
-    }
-  } catch (e) {
-    return check("cdm.evidence.offline", name, "fail", "error " + e.message);
+    const keys = await readCdmKeys(CDM_KEYS_URL);
+    const out = verifyCdmInChild(evidence, keys, cdmArtifactDigest());
+    return check("cdm.evidence.offline", name, out?.verified === true ? "pass" : "fail",
+      out?.verified === true ? "verified true, key " + out.key_id : "verification failed");
+  } catch {
+    return check("cdm.evidence.offline", name, "fail", "key registry or offline verification unavailable");
   }
 }
 
