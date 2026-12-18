@@ -7,7 +7,7 @@ This repository does NOT contain private payment execution internals.
 
 PUBLIC / PRIVATE BOUNDARY
 Public: API contract, event contract, schemas, SDKs, examples, test vectors, docs, mock server, discovery manifests
-Private: payment processor secret material, routing heuristics, treasury internals, compliance internals, DB migrations, internal payout execution logic, signing key custody internals
+Private: the hosted platform implementation, operational configuration and credentials (not documented here)
 
 HOW TO READ THIS REPOSITORY
 1. api-manifest.json

@@ -1,0 +1,110 @@
+# Agent acceptance rig
+
+An internal self-test that CertifiedData runs against its own live x402 endpoint. Once a night (and
+whenever someone presses "Run workflow") it buys a $0.05 x402 preview of one real CertifiedData
+dataset with a CertifiedData test wallet, checks every step, and publishes what happened, pass or fail.
+
+## What it buys
+
+Three catalog datasets take turns, one per night (by UTC day; RIG_PRODUCT or the workflow's product
+input picks one):
+
+| Product | Preview route |
+|---|---|
+| [Synthetic Inbound Call Leads (50k rows)](https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1) | GET /api/agent-commerce/x402-sample/synthetic-call-leads-dataset-v1 |
+| [Synthetic Sports Predictions and Outcomes (100k rows)](https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1) | GET /api/agent-commerce/x402-sample/synthetic-sports-predictions-dataset-v1 |
+| [Synthetic Login Risk Events (100k rows)](https://certifieddata.io/artifacts/synthetic-login-risk-dataset-v1) | GET /api/agent-commerce/x402-sample/synthetic-login-risk-dataset-v1 |
+
+A preview is the dataset's free 1,000-row sample delivered with a Certified Dataset Record (CDR v1) and
+a receipt, both signed with CertifiedData's production key (https://certifieddata.io/.well-known/signing-keys.json).
+The same rows are free on each product page; the $0.05 pays for the machine-payable path and the signed
+evidence. The full datasets are sold on the product pages. Runs before Dec 13, 2026 bought the dataset
+demo instead (a CDR test vector with a demo-signed receipt).
+
+**What this is not:** independent adoption, a customer purchase, or a Transaction Zero / Standard Zero
+milestone. The buyer and the seller are both CertifiedData. It shows the machinery works end to end
+and gives other agents a concrete, checkable example.
+
+Results are shown at https://aiseonode.com/agent-acceptance-rig and
+https://v8predicts.com/agent-acceptance-rig (V8 Predicts is CertifiedData's internal evidence test bed).
+
+## What one run checks
+
+| # | Check | How |
+|---|---|---|
+| 1 | The unpaid request gets the right mainnet 402 | x402 v2, one option: exact, eip155:8453, 50000 atomic native USDC, USD Coin v2 domain, payTo equal to the merchant address held in a secret, both extensions present |
+| – | The advertised record verifies offline | cdr-verify --record-only --offline on the record the 402 names |
+| 2 | Coinbase CDP verifies and settles | 200 with live mode and a mainnet transaction in PAYMENT-RESPONSE |
+| 3 | Exactly $0.05 moved | the transaction receipt from a Base RPC holds one USDC Transfer of 50000, payer to merchant |
+| 4 | BaseScan link resolves | BaseScan, with Blockscout as a second witness when BaseScan challenges automated clients |
+| 5 | The delivered dataset verifies OFFLINE | cdr-verify --strict --offline with the issuer's keys fetched beforehand, plus the Ed25519 receipt signature and its binding to the advertised record |
+| 6 | One settled ledger row | the public read-only status endpoint; skipped (never passed) until it is deployed |
+| 7 | Replay is free | the identical PAYMENT-SIGNATURE again: same transaction, replayed: true, same files, and the payer's balance went down by exactly 50000 in total |
+| – | Security probes | underpaying, wrong recipient, testnet proof, forged signature, unfunded wallet, and a proof (including the real one) sent to a different priced route or to another product's preview must all be refused |
+| – | Conformance | the 25-case CDR v1 suite shipped in @certifieddata/verify |
+| – | Sample data | three synthetic CSVs regenerate byte-for-byte from their seed |
+
+The probes sign with a throwaway key made for that run, which holds nothing.
+
+The rig also fails the run if the advertised record does not name the production keys, or if the
+delivery is not tonight's product.
+
+## Spending limits
+
+- The x402 client has a $0.05 per-payment cap, a policy that only signs exact terms to the merchant
+  address in RIG_EXPECTED_PAYTO, and a hook that refuses a second authorization in the same run.
+- Nothing is signed unless the challenge passed every check. The payer must not be the merchant wallet.
+- Cost: $0.05 USDC per paid run (about $1.55 a month nightly). Coinbase's facilitator pays gas, so the
+  payer wallet needs USDC on Base only, no ETH.
+
+## Stripe leg (MPP, cards through Stripe)
+
+CertifiedData accepts two ways to pay: x402 (USDC on Base, through Coinbase's facilitator) and Stripe's
+Machine Payments Protocol (MPP, a card through a Stripe Shared Payment Token). After the x402 run,
+stripe-run.mjs checks the Stripe path for the same night's dataset and publishes its own log row with
+rail stripe_mpp. The x402 rows carry rail x402_base (older rows have no rail field and were all x402).
+
+The $0.05 previews stay x402 only: Stripe's card minimum is 0.50 USD. Over Stripe an agent buys the full
+dataset at the listing price with POST /api/machine/datasets/SLUG/purchase.
+
+| # | Check | How |
+|---|---|---|
+| 1 | Discovery | /api/machine/catalog names Stripe and the purchase route; /openapi.json has x-payment-info on it; the listing price is 0.50 USD or more |
+| 2 | Challenge | the unpaid purchase gets 402 with WWW-Authenticate: Payment (method stripe, intent charge) for the listing price in USD |
+| 3 | Payment | Stripe test mode only: a test Shared Payment Token for Stripe's test card; the server answers 200, sandbox: true, with a Payment-Receipt header |
+| 4 | Signed receipt | live purchases only (a test charge delivers nothing and carries no receipt, by design), so it is a skip here |
+| 5 | Replay protection | the same credential again returns the stored response with X-CD-Order-Replayed: true; order recovery returns the order; the credential is refused for another dataset |
+| 6 | Log row | the run's own hash-chained row, rail stripe_mpp |
+| 11 | Buyer receipt fields | Stripe test mode only: the sandbox response is marked (buyer_receipt.sandbox true, stored false) and carries no public receipt or badge. A live Stripe purchase gets a signed receipt and badge (rail stripe_mpp, Paid with: Stripe); the rig never pays live, so the live fields are covered by the platform's tests. Skipped while Stripe is off |
+
+It never spends money. It pays only when the server is in its Stripe sandbox and RIG_STRIPE_TEST_SECRET_KEY
+is set. If the server is in live mode the rig checks the challenge and stops there, unpaid. While Stripe
+machine payments are switched off on the server, the challenge and payment steps are skips with that reason.
+
+## Secrets (repository, or the agent-acceptance-rig environment)
+
+| Secret | What |
+|---|---|
+| RIG_PAYER_PRIVATE_KEY | private key of a dedicated payer wallet on Base. Not the merchant wallet. Without it the rig runs dry. |
+| RIG_EXPECTED_PAYTO | the merchant receiving address the 402 must name. Compared, never printed or committed. |
+| RIG_STRIPE_TEST_SECRET_KEY | optional. An sk_test_ key from the same Stripe sandbox the server's STRIPE_PROFILE_ID belongs to. Lets the Stripe leg make a test-mode payment. A live key is refused. |
+
+## Outputs (branch rig-results, folder agent-acceptance-rig/)
+
+- log.json: every run, newest first, each entry hash-chained to the one before it. log.csv: the same as a table.
+- latest.json: the newest entry.
+- runs/RUN_ID/result.json: the full result, signed with a GitHub artifact attestation (Sigstore).
+  Check it with: gh attestation verify result.json --repo certifieddata/certifieddata-agent-commerce-public
+- runs/RUN_ID/receipt.json: the delivery receipt and signed record (paid runs).
+- runs/RUN_ID/run.mp4 and run.gif: a recording of the run report. terminal.cast: the terminal output
+  (asciinema v2). Videos are kept for the newest 30 runs; the JSON is kept for good.
+- datasets/: the three synthetic sample CSVs and their hashes. Made by our own code from a fixed seed,
+  free to use, not certified and not for sale. (The certified, for-sale versions are the products above.)
+
+Re-check the whole log yourself: node verify-log.mjs
+
+## Run it locally
+
+    npm ci
+    npm run rig:dry                      # nothing is signed
+    RIG_EXPECTED_PAYTO=0x... RIG_PAYER_PRIVATE_KEY=0x... npm run rig   # one real $0.05 purchase
