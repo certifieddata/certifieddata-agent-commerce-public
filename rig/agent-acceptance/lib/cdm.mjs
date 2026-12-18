@@ -18,7 +18,7 @@ export const CDM_VERIFIER_SOURCE = "vendored public evidence verifier sha256:" +
 // A price change must be chosen by the funded test operator, not learned from
 // an untrusted challenge. Keep the default at the previously approved price
 // until the production one-cent cutover has been approved.
-export function cdmRailsForExpectedPrice(stripeCents = "2") {
+export function cdmRailsForExpectedPrice(stripeCents = "1") {
   if (stripeCents !== "1" && stripeCents !== "2") throw new Error("invalid expected Stripe CDM price");
   const price = stripeCents === "1" ? "0.01" : "0.02";
   return Object.freeze({
@@ -26,7 +26,7 @@ export function cdmRailsForExpectedPrice(stripeCents = "2") {
     stripe: Object.freeze({ rail: "cdm_stripe_stablecoin", path: "/api/cdm/stripe/notarize", amountAtomic: stripeCents === "1" ? "10000" : "20000", amountUsd: price, maxPerPayment: "$" + price, label: "$" + price + " Stripe stablecoin" }),
   });
 }
-export const CDM_RAILS = cdmRailsForExpectedPrice(process.env.RIG_CDM_STRIPE_PRICE_CENTS ?? "2");
+export const CDM_RAILS = cdmRailsForExpectedPrice(process.env.RIG_CDM_STRIPE_PRICE_CENTS ?? "1");
 
 
 /** A fixed, public test artifact. The rig hashes it locally and submits only the digest. */
