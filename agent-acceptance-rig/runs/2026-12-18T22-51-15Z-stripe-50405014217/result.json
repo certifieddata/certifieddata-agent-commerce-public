@@ -1,0 +1,116 @@
+{
+  "schema": "certifieddata.agent-acceptance-rig.result.v1",
+  "run_id": "2026-12-18T22-51-15Z-stripe-50405014217",
+  "rail": "stripe_mpp",
+  "framing": "Internal self-test run by CertifiedData against its own live endpoint, with its own test wallet. It is not independent adoption, not a customer purchase, and not a Transaction Zero or Standard Zero milestone.",
+  "started_at": "2026-12-18T22:51:15.687Z",
+  "finished_at": "2026-12-18T22:51:16.194Z",
+  "mode": "dry_run",
+  "endpoint": "POST https://api.certifieddata.io/api/machine/datasets/synthetic-call-leads-dataset-v1/purchase",
+  "product": {
+    "slug": "synthetic-call-leads-dataset-v1",
+    "title": "Synthetic Inbound Call Leads (50k rows)",
+    "url": "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1"
+  },
+  "expected": {
+    "processor": "Stripe",
+    "protocol": "MPP (Machine Payments Protocol)",
+    "server_mode": "live",
+    "money": "none: Stripe test mode only"
+  },
+  "summary": {
+    "overall": "dry_run_pass",
+    "passed": 3,
+    "failed": 0,
+    "skipped": 8,
+    "rail": "stripe_mpp",
+    "product": {
+      "slug": "synthetic-call-leads-dataset-v1",
+      "title": "Synthetic Inbound Call Leads (50k rows)",
+      "url": "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1"
+    },
+    "dataset": null,
+    "amount_usd": null,
+    "network": null,
+    "tx_hash": null,
+    "receipt_id": null,
+    "cdr_record_id": null,
+    "cdr_record_sha256": null,
+    "verification": "not run (Stripe live)",
+    "replay": "not run",
+    "order": "not run"
+  },
+  "checks": [
+    {
+      "id": "stripe.catalog",
+      "name": "Machine catalog names Stripe (MPP) and the dataset purchase route",
+      "status": "pass",
+      "detail": "Stripe MPP, mode live, payable"
+    },
+    {
+      "id": "stripe.openapi",
+      "name": "OpenAPI document carries x-payment-info on the dataset purchase route",
+      "status": "pass",
+      "detail": "x-payment-info present"
+    },
+    {
+      "id": "stripe.listing",
+      "name": "Tonight's dataset is listed at a card-payable price (0.50 USD or more)",
+      "status": "pass",
+      "detail": "listed at 49.00 USD (commercial license)"
+    },
+    {
+      "id": "stripe.challenge",
+      "name": "Unpaid purchase gets HTTP 402 with a WWW-Authenticate: Payment challenge for Stripe",
+      "status": "skip",
+      "detail": "RIG_MODE=dry_run"
+    },
+    {
+      "id": "stripe.challenge_amount",
+      "name": "The challenge asks for the listing price, in USD",
+      "status": "skip",
+      "detail": "RIG_MODE=dry_run"
+    },
+    {
+      "id": "stripe.payment",
+      "name": "A Stripe test-mode payment is accepted (Shared Payment Token, test card)",
+      "status": "skip",
+      "detail": "RIG_MODE=dry_run"
+    },
+    {
+      "id": "stripe.receipt_signature",
+      "name": "The delivery's signed order receipt verifies against the production keys",
+      "status": "skip",
+      "detail": "RIG_MODE=dry_run"
+    },
+    {
+      "id": "stripe.replay",
+      "name": "Replaying the same credential returns the stored response, with no second charge",
+      "status": "skip",
+      "detail": "RIG_MODE=dry_run"
+    },
+    {
+      "id": "stripe.recover",
+      "name": "Order recovery with the same credential returns the order",
+      "status": "skip",
+      "detail": "RIG_MODE=dry_run"
+    },
+    {
+      "id": "stripe.cross_route",
+      "name": "The same credential is refused for a different dataset",
+      "status": "skip",
+      "detail": "RIG_MODE=dry_run"
+    },
+    {
+      "id": "stripe.buyer_receipt",
+      "name": "The buyer receipt fields are right: a sandbox purchase is marked and gets no public receipt (a live one gets a signed receipt and badge)",
+      "status": "skip",
+      "detail": "RIG_MODE=dry_run"
+    }
+  ],
+  "tools": {
+    "mpp": "mppx 0.22.12",
+    "node": "v20.20.2"
+  },
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50405014217"
+}
