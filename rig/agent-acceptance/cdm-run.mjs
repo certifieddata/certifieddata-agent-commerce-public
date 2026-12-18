@@ -15,6 +15,7 @@ import { check, makeLog, redact } from "./lib/util.mjs";
 import { usdcBalance, waitForReceipt, usdcTransfers } from "./lib/onchain.mjs";
 import { publishRun, RESULT_SCHEMA } from "./lib/publish.mjs";
 import { reportHtml } from "./lib/media.mjs";
+import { hasPinnedCdmVerifier } from "./lib/cdm-verify-child.mjs";
 import {
   CDM_ORIGIN, CDM_VERIFIER_SOURCE, CDM_RAILS, cdmArtifactDigest, fetchCdmCatalog, checkCdmCatalog, fetchCdmChallenge, validateCdmChallenge,
   makeCdmClient, signCdmHeader, paidCdmPost, checkCdmSettled, checkCdmDelivery, verifyCdmEvidenceOffline, checkCdmReplay,
@@ -58,7 +59,10 @@ const challengePayTo = ch?.paymentRequired?.accepts?.[0]?.payTo ?? null;
 
 let tx = null, evidenceDoc = null, verification = "not run", replayNote = "not run";
 const amount = BigInt(rail.amountAtomic);
-if (env.RIG_MODE === "dry_run") add(skipPaid("RIG_MODE=dry_run"));
+const pinOk = hasPinnedCdmVerifier();
+add(check("cdm.verifier.pin", "Local verifier bytes match the reviewed SHA-256 pin", pinOk ? "pass" : "fail", pinOk ? "pin matched" : "pin mismatch; no payment authorized"));
+if (!pinOk) add(skipPaid("not paid: verifier integrity check failed"));
+else if (env.RIG_MODE === "dry_run") add(skipPaid("RIG_MODE=dry_run"));
 else if (v.paused) add(skipPaid("not paid: CDM is paused on this rail"));
 else if (!v.requirement) add(skipPaid("not paid: the challenge failed validation, so nothing was signed"));
 else if (!c.payable) add(skipPaid("not paid: the catalog does not mark this rail payable"));

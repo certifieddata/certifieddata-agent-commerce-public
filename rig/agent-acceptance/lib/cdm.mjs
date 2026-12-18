@@ -12,8 +12,8 @@ import { b64json, check, fetchWithTimeout, sha256Hex } from "./util.mjs";
 export const CDM_ORIGIN = process.env.RIG_CDM_ORIGIN || "https://certifieddata.io";
 export const CDM_CATALOG_PATH = "/api/machine/catalog";
 export const CDM_KEYS_URL = "https://certifieddata.io/.well-known/signing-keys.json";
-export const CDM_VERIFIER_SOURCE = "vendored public evidence verifier sha256:b4279f9fb07586d8c019b0cba43c69ea803181f1e2a53a4fdbdebb974b65f1ed";
-import { verifyCdmInChild, readCdmKeys } from "./cdm-verify-child.mjs";
+import { CDM_VERIFIER_SHA256, verifyCdmInChild, readCdmKeys } from "./cdm-verify-child.mjs";
+export const CDM_VERIFIER_SOURCE = "vendored public evidence verifier sha256:" + CDM_VERIFIER_SHA256;
 
 // A price change must be chosen by the funded test operator, not learned from
 // an untrusted challenge. Keep the default at the previously approved price
