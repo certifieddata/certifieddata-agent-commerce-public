@@ -26,9 +26,6 @@ jobs:
       - name: Install harness dependencies (lockfile, no install scripts)
         working-directory: rig/cdm-mcp-acceptance
         run: npm ci --ignore-scripts
-      - name: Harness unit tests
-        working-directory: rig/cdm-mcp-acceptance
-        run: npm test
       - name: Download, integrity-check and install published @certifieddata/cdm-mcp@0.1.0
         run: |
           set -euo pipefail
@@ -47,6 +44,11 @@ jobs:
           printf '{"url":"%s","sha1":"%s","integrity":"%s"}\n' "$URL" "$(sha1sum pkg.tgz | cut -d' ' -f1)" "$ACTUAL_INTEGRITY" > tarball-integrity.json
           printf '{"name":"cdm-mcp-published-install","private":true}\n' > package.json
           npm install --ignore-scripts --no-audit --no-fund ./pkg.tgz
+      - name: Harness unit tests
+        env:
+          CDM_MCP_PUBLISHED_DIR: ${{ runner.temp }}/cdm-mcp-published
+        working-directory: rig/cdm-mcp-acceptance
+        run: npm test
       - name: Dry run against the live endpoint (no secrets, nothing signed or paid)
         working-directory: rig/cdm-mcp-acceptance
         env:
