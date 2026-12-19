@@ -21,7 +21,10 @@ cp signing-keys.json "$HOME/.cdm-buyer/signing-keys.json" && chmod 0600 "$HOME/.
 # Buyer EVM private key (32-byte hex) for a dedicated low-balance Base USDC wallet:
 #   write it to $HOME/.cdm-buyer/buyer.key yourself, then:
 chmod 0600 "$HOME/.cdm-buyer/buyer.key"
-# Shared local bearer token between the signer and the MCP process:
+# Explicit one-time ledger initialization (required; startup never creates ledgers):
+node packages/cdm-mcp/src/external-signer.mjs --init-ledger "$HOME/.cdm-buyer/spend-ledger.json"
+node packages/cdm-mcp/examples/external-signer/reference-signer.mjs --init-ledger "$HOME/.cdm-buyer/signer-ledger.json"
+# Shared local bearer token between the signer and the MCP process (required for loopback TCP):
 openssl rand -hex 32 > "$HOME/.cdm-buyer/signer.token"
 chmod 0600 "$HOME/.cdm-buyer/signer.token"
 ```
@@ -36,10 +39,17 @@ SIGNER_TOKEN_FILE="$HOME/.cdm-buyer/signer.token" \
 SIGNER_DIRECT_PAYTO="0x<verified-direct-payto>" \
 SIGNER_STRIPE_PAYTO="0x<verified-stripe-payto>" \
 SIGNER_PORT=8402 \
+SIGNER_SPEND_LEDGER_FILE="$HOME/.cdm-buyer/signer-ledger.json" \
+SIGNER_MAX_TOTAL_MICRO_USD=20000 \
+SIGNER_MAX_ATTEMPTS=2 \
 node packages/cdm-mcp/examples/external-signer/reference-signer.mjs
 ```
 
-For a Unix domain socket instead of loopback TCP, set `SIGNER_SOCKET_PATH="$HOME/.cdm-buyer/signer.sock"` and use `CDM_EXTERNAL_SIGNER_URL="unix:$HOME/.cdm-buyer/signer.sock"`.
+For a Unix domain socket instead of loopback TCP, set `SIGNER_SOCKET_PATH="$HOME/.cdm-buyer/signer.sock"` and use `CDM_EXTERNAL_SIGNER_URL="unix:$HOME/.cdm-buyer/signer.sock"`. The socket path must be absolute without `..`, and its parent directory must be `0700` and owned by you. The signer removes an existing path only if it is a socket, never a regular file or symlink, and sets the socket to `0600`. On a Unix socket the bearer token is optional; on loopback TCP it is mandatory.
+
+The signer refuses to start on TCP without `SIGNER_TOKEN_FILE`. On TCP it also requires `Content-Type: application/json` and an exact `Host` header of `127.0.0.1:<port>` (or `[::1]:<port>`). `SIGNER_PORT` must be an integer from 1 to 65535. Request and header timeouts are 5 seconds.
+
+The signer keeps its own durable ledger (`SIGNER_SPEND_LEDGER_FILE` or `--ledger <path>`) and enforces `SIGNER_MAX_TOTAL_MICRO_USD` and `SIGNER_MAX_ATTEMPTS` itself, across restarts. A local caller therefore cannot bypass the budget by talking to the signer directly. The ledger must already exist; if it is missing, the signer fails closed.
 
 ## Step 2: run the MCP with opt-in external signer mode
 
@@ -58,7 +68,7 @@ node packages/cdm-mcp/src/index.mjs
 
 `host-integration.mjs` shows the same wiring through the library API (`configureExternalSignerFromEnv` plus `createServer`).
 
-The ledger file is created on first start inside its `0700` directory with mode `0600`. $0.01 counts as 10,000 micro-USD, so `20000` allows two purchases in total. The cap and every used `intent_id` survive restarts. If the process is killed while holding the ledger lock, a `spend-ledger.json.lock` directory can remain; remove it only after confirming no MCP process is running.
+Both ledger files must be created beforehand with the `--init-ledger` commands above, inside a `0700` directory, with mode `0600`. If a ledger is missing or deleted later, startup fails closed instead of resetting the budget. $0.01 counts as 10,000 micro-USD, so `20000` allows two purchases in total. The caps and every used `intent_id` survive restarts. Both ledgers also record a persistent `operation_id`, the SHA-256 of the canonical `{ rail, kind, sha256, parent_record_sha256s }`. If a delivery is uncertain and a fresh quote gives the same artifact and rail a new `intent_id`, both the MCP ledger and the signer refuse to authorize it again until the buyer reconciles the earlier attempt. An operation becomes available again only if its reservation was released before any payment was sent. Buying the same artifact again on purpose requires the buyer to reconcile and clear that operation in both private ledgers. If the process is killed while holding the ledger lock, a `spend-ledger.json.lock` directory can remain; remove it only after confirming no MCP process is running.
 
 ## Signer protocol: `POST /authorize-and-sign`
 
@@ -67,6 +77,9 @@ Request sent by the MCP:
 ```json
 {
   "intent_id": "<32 hex chars>",
+  "operation_id": "<sha256 of canonical {rail, kind, sha256, parent_record_sha256s}>",
+  "sha256": "<artifact sha256>",
+  "parent_record_sha256s": [],
   "rail": "direct",
   "kind": "research_report",
   "amount_micro_usd": 10000,
@@ -85,6 +98,7 @@ Required response (`HTTP 200`, `Content-Type: application/json`, at most 64 KiB,
 {
   "authorized": true,
   "intent_id": "<same 32 hex chars>",
+  "operation_id": "<same operation id>",
   "rail": "direct",
   "pay_to": "0x<same pinned payee>",
   "amount": "10000",
@@ -94,8 +108,8 @@ Required response (`HTTP 200`, `Content-Type: application/json`, at most 64 KiB,
 }
 ```
 
-If a bearer token file is configured, the request carries `Authorization: Bearer <token>`. Any non-200 status, redirect, timeout, oversized body, extra key, denial or field mismatch fails closed, and no payment is submitted. A reservation that was never submitted is released in the ledger.
+Requests carry `Authorization: Bearer <token>` whenever a token is configured, and always on loopback TCP. The signer recomputes `operation_id` from the descriptor and refuses a mismatch. Any non-200 status, redirect, timeout, oversized body, extra key, denial or field mismatch fails closed, and no payment is submitted. A reservation that was never submitted is released in the ledger.
 
 ## Production note
 
-`reference-signer.mjs` is a small, dependency-free reference. A buyer can replace it with a hardware wallet, KMS/HSM signer, or an audited x402 EVM client, as long as it speaks the same local `/authorize-and-sign` contract and applies its own policy.
+`reference-signer.mjs` signs with a variable-time JavaScript BigInt ECDSA implementation. Use it only with a dedicated low-balance wallet. For higher-value wallets, use a KMS, hardware or constant-time signer. It is a small, dependency-free reference. A buyer can replace it with a hardware wallet, KMS/HSM signer, or an audited x402 EVM client, as long as it speaks the same local `/authorize-and-sign` contract and applies its own policy.

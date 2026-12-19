@@ -9,12 +9,13 @@
 //     restarting the CLI cannot reset the cap or replay an intent_id.
 //   - Every missing, invalid, unsafe or mismatched input fails closed.
 import {
-  openSync, closeSync, fstatSync, lstatSync, readSync, readFileSync, writeSync, fsyncSync,
+  openSync, closeSync, fstatSync, lstatSync, readSync, writeSync, fsyncSync,
   mkdirSync, rmdirSync, renameSync, unlinkSync, constants as FS,
 } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { randomBytes, createHash } from "node:crypto";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute } from "node:path";
+import { pathToFileURL } from "node:url";
 import { createWalletAdapter, PRICE_MICRO_USD } from "./wallet-adapter.mjs";
 import { RAILS, ASSET, NETWORK, ATOMIC } from "./commerce.mjs";
 
@@ -24,7 +25,7 @@ export const REQUIRED_VARS = Object.freeze([
   "CDM_TRUSTED_KEYS_FILE", "CDM_DIRECT_PAYTO", "CDM_STRIPE_PAYTO",
 ]);
 export const SIGNER_PATH = "/authorize-and-sign";
-export const LEDGER_SCHEMA = "cdm-mcp.spend-ledger.v1";
+export const LEDGER_SCHEMA = "cdm-mcp.spend-ledger.v2";
 const SIGNER_TIMEOUT_MS = 10_000;
 const MAX_SIGNER_RESPONSE = 65_536;
 const MAX_LEDGER_BYTES = 4_194_304;
@@ -38,6 +39,17 @@ const obj = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const address = x => typeof x === "string" && /^0x[0-9a-f]{40}$/i.test(x) && !/^0x0{40}$/i.test(x);
 const sameAddress = (a, b) => address(a) && address(b) && a.toLowerCase() === b.toLowerCase();
 const intentId = x => typeof x === "string" && /^[0-9a-f]{32}$/.test(x);
+const operationId = x => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
+const hex64 = x => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
+
+// Persistent business-operation ID: SHA-256 over the canonical JSON of
+// { rail, kind, sha256, parent_record_sha256s (sorted) }. Stable across fresh 402 quotes, so a new
+// intent_id for the same artifact on the same rail maps to the same operation and is refused as a
+// duplicate until the earlier attempt is reconciled (or was released before any submission).
+export function deriveOperationId({ rail, kind, sha256: subject, parent_record_sha256s = [] }) {
+  if (!Object.hasOwn(RAILS, rail) || typeof kind !== "string" || !hex64(subject) || !Array.isArray(parent_record_sha256s) || !parent_record_sha256s.every(hex64)) fail("invalid_operation_descriptor");
+  return sha256(stable({ rail, kind, sha256: subject, parent_record_sha256s: [...parent_record_sha256s].sort() }));
+}
 const sha256 = x => createHash("sha256").update(x).digest("hex");
 const stable = x => Array.isArray(x) ? "[" + x.map(stable).join(",") + "]" : obj(x) ? "{" + Object.keys(x).sort().map(k => JSON.stringify(k) + ":" + stable(x[k])).join(",") + "}" : JSON.stringify(x);
 
@@ -93,7 +105,8 @@ function checkUnixSocket(socketPath) {
   try { st = lstatSync(socketPath); dir = lstatSync(dirname(socketPath)); } catch { fail("external_signer_socket_unavailable"); }
   if (!st.isSocket()) fail("external_signer_socket_unavailable");
   if (UID !== undefined && st.uid !== UID) fail("external_signer_socket_unsafe");
-  if (!dir.isDirectory() || (dir.mode & 0o022) !== 0 || (UID !== undefined && dir.uid !== UID)) fail("external_signer_socket_unsafe");
+  if ((st.mode & 0o077) !== 0) fail("external_signer_socket_unsafe");
+  if (!dir.isDirectory() || (dir.mode & 0o077) !== 0 || (UID !== undefined && dir.uid !== UID)) fail("external_signer_socket_unsafe");
 }
 
 // ---------------------------------------------------------------- signer transport
@@ -131,14 +144,20 @@ function ledgerDirOk(path) {
   if (!dir.isDirectory() || (dir.mode & 0o077) !== 0 || (UID !== undefined && dir.uid !== UID)) fail("spend_ledger_unsafe");
 }
 function validateLedger(l) {
-  if (!obj(l) || l.schema !== LEDGER_SCHEMA || !obj(l.intents) || !Number.isSafeInteger(l.spent_micro_usd) || l.spent_micro_usd < 0 ||
+  if (!obj(l) || l.schema !== LEDGER_SCHEMA || !obj(l.intents) || !obj(l.operations) || !Number.isSafeInteger(l.spent_micro_usd) || l.spent_micro_usd < 0 ||
       !Number.isSafeInteger(l.attempts) || l.attempts < 0) fail("spend_ledger_corrupt");
   let spent = 0, attempts = 0;
   for (const [id, e] of Object.entries(l.intents)) {
     if (!intentId(id) || !obj(e) || !["reserved", "signed", "released"].includes(e.state) || !Object.hasOwn(RAILS, e.rail) ||
-        typeof e.operation_id !== "string" || !e.operation_id) fail("spend_ledger_corrupt");
+        !operationId(e.operation_id)) fail("spend_ledger_corrupt");
+    // Every non-released intent must be the active holder of its operation, and vice versa.
+    if (e.state !== "released" && l.operations[e.operation_id] !== id) fail("spend_ledger_corrupt");
     if (e.state !== "released") { spent += PRICE_MICRO_USD; attempts += 1; }
     if (e.state === "signed" && (typeof e.payment_signature !== "string" || !obj(e.request))) fail("spend_ledger_corrupt");
+  }
+  for (const [op, id] of Object.entries(l.operations)) {
+    const e = typeof id === "string" ? l.intents[id] : undefined;
+    if (!operationId(op) || !e || e.operation_id !== op || e.state === "released") fail("spend_ledger_corrupt");
   }
   if (spent !== l.spent_micro_usd || attempts !== l.attempts) fail("spend_ledger_corrupt");
   return l;
@@ -153,12 +172,14 @@ export function createSpendLedger({ path, maxTotalMicroUsd, maxAttempts, now = D
   const lockDir = path + ".lock";
 
   function readLedger() {
+    ledgerDirOk(path);
     let lst;
     try { lst = lstatSync(path); } catch (e) { if (e?.code === "ENOENT") return null; fail("spend_ledger_unsafe"); }
     if (lst.isSymbolicLink() || !lst.isFile()) fail("spend_ledger_unsafe");
     return validateLedger(privateJson(path, MAX_LEDGER_BYTES, "spend_ledger_unsafe"));
   }
   function writeLedger(ledger) {
+    ledgerDirOk(path);
     const tmp = path + ".tmp-" + randomBytes(6).toString("hex");
     const fd = openSync(tmp, FS.O_WRONLY | FS.O_CREAT | FS.O_EXCL | (FS.O_NOFOLLOW ?? 0), 0o600);
     try { const b = Buffer.from(JSON.stringify(ledger), "utf8"); let off = 0; while (off < b.length) off += writeSync(fd, b, off); fsyncSync(fd); }
@@ -183,22 +204,24 @@ export function createSpendLedger({ path, maxTotalMicroUsd, maxAttempts, now = D
     }
     try { return fn(); } finally { try { rmdirSync(lockDir); } catch {} }
   }
-  const fresh = () => ({ schema: LEDGER_SCHEMA, spent_micro_usd: 0, attempts: 0, intents: {} });
-  let initialized = false;
-  // After startup the ledger must exist. If it was deleted or moved, fail closed instead of
-  // silently starting from zero, which would reset the buyer's cap and forget used intent ids.
-  const existing = () => { const l = readLedger(); if (l === null && initialized) fail("spend_ledger_missing"); return l ?? fresh(); };
+  const fresh = () => ({ schema: LEDGER_SCHEMA, spent_micro_usd: 0, attempts: 0, intents: {}, operations: {} });
+  // The ledger is never created implicitly. It must be created once with initSpendLedger()
+  // (explicit buyer approval). A missing ledger at startup or later fails closed instead of
+  // silently starting from zero, which would reset the buyer's caps and forget used operations.
+  const existing = () => { const l = readLedger(); if (l === null) fail("spend_ledger_missing"); return l; };
 
   return Object.freeze({
-    // Create the ledger durably at startup if missing, and validate an existing one.
-    initialize: () => withLock(() => { if (readLedger() === null) writeLedger(fresh()); initialized = true; return true; }),
-    // Atomic: duplicate check, caps check, reservation and counters in one locked durable write.
-    reserve: (intent_id, rail) => withLock(() => {
-      if (!intentId(intent_id) || !Object.hasOwn(RAILS, rail)) fail("invalid_reservation_request");
+    // Startup check: the ledger must already exist and be valid. Never creates it.
+    initialize: () => withLock(() => { existing(); return true; }),
+    // Atomic: duplicate intent, duplicate operation, caps, reservation and counters in one locked durable write.
+    reserve: (intent_id, rail, operation_id) => withLock(() => {
+      if (!intentId(intent_id) || !Object.hasOwn(RAILS, rail) || !operationId(operation_id)) fail("invalid_reservation_request");
       const l = existing();
       if (Object.hasOwn(l.intents, intent_id)) return { approved: false, duplicate: true };
+      if (Object.hasOwn(l.operations, operation_id)) return { approved: false, duplicate: true, duplicate_operation: true };
       if (l.spent_micro_usd + PRICE_MICRO_USD > maxTotalMicroUsd || l.attempts + 1 > maxAttempts) return { approved: false, cap: true };
-      l.intents[intent_id] = { state: "reserved", rail, operation_id: "cdm-" + intent_id, reserved_at: now() };
+      l.intents[intent_id] = { state: "reserved", rail, operation_id, reserved_at: now() };
+      l.operations[operation_id] = intent_id;
       l.spent_micro_usd += PRICE_MICRO_USD; l.attempts += 1;
       writeLedger(l);
       return { approved: true, operation_id: l.intents[intent_id].operation_id };
@@ -206,7 +229,7 @@ export function createSpendLedger({ path, maxTotalMicroUsd, maxAttempts, now = D
     persist: (intent_id, record) => withLock(() => {
       const l = existing();
       const e = l.intents[intent_id];
-      if (!e || e.state !== "reserved" || e.operation_id !== record.operation_id) return false;
+      if (!e || e.state !== "reserved") return false;
       e.state = "signed"; e.signed_at = now();
       e.request = { url: record.url, method: record.method, body: record.body };
       e.payment_signature = record.payment_signature;
@@ -219,15 +242,35 @@ export function createSpendLedger({ path, maxTotalMicroUsd, maxAttempts, now = D
       const e = l?.intents?.[intent_id];
       if (!e || e.state !== "reserved") return false;
       e.state = "released"; e.released_at = now();
+      // Released before submission: the operation may be attempted again with a fresh quote.
+      if (l.operations[e.operation_id] === intent_id) delete l.operations[e.operation_id];
       l.spent_micro_usd -= PRICE_MICRO_USD; l.attempts -= 1;
       writeLedger(l);
       return true;
     }),
     // Buyer-side private recovery material for ambiguous deliveries. Never exposed through MCP.
     readForRecovery: intent_id => { const e = readLedger()?.intents?.[intent_id]; return e?.state === "signed" ? structuredClone({ request: e.request, payment_signature: e.payment_signature }) : null; },
-    snapshot: () => { const l = existing(); return { spent_micro_usd: l.spent_micro_usd, attempts: l.attempts, intents: Object.fromEntries(Object.entries(l.intents).map(([k, v]) => [k, v.state])) }; },
+    snapshot: () => { const l = existing(); return { spent_micro_usd: l.spent_micro_usd, attempts: l.attempts, intents: Object.fromEntries(Object.entries(l.intents).map(([k, v]) => [k, v.state])), operations: { ...l.operations } }; },
   });
 }
+
+// Explicit one-time ledger creation. Refuses to overwrite an existing file, symlink or ledger.
+export async function initSpendLedger(path) {
+  if (typeof path !== "string" || !isAbsolute(path)) fail("spend_ledger_path_invalid");
+  ledgerDirOk(path);
+  const lockDir = path + ".lock";
+  try { mkdirSync(lockDir, { mode: 0o700 }); } catch { fail("spend_ledger_locked_or_unavailable"); }
+  try {
+    try { lstatSync(path); fail("spend_ledger_already_exists"); } catch (e) { if (e?.code !== "ENOENT") throw e; }
+    const fd = openSync(path, FS.O_WRONLY | FS.O_CREAT | FS.O_EXCL | (FS.O_NOFOLLOW ?? 0), 0o600);
+    try { const b = Buffer.from(JSON.stringify(freshLedger()), "utf8"); let off = 0; while (off < b.length) off += writeSync(fd, b, off); fsyncSync(fd); }
+    finally { closeSync(fd); }
+    const dfd = openSync(dirname(path), FS.O_RDONLY);
+    try { fsyncSync(dfd); } finally { closeSync(dfd); }
+  } finally { try { rmdirSync(lockDir); } catch {} }
+  return true;
+}
+const freshLedger = () => ({ schema: LEDGER_SCHEMA, spent_micro_usd: 0, attempts: 0, intents: {}, operations: {} });
 
 // ---------------------------------------------------------------- quote binding
 function bindQuote(quote, pins) {
@@ -241,13 +284,15 @@ function bindQuote(quote, pins) {
   return Object.freeze({
     intent_id: quote.intent_id, rail: quote.rail, kind: quote.body.kind, amount_micro_usd: PRICE_MICRO_USD,
     asset: ASSET, network: NETWORK, pay_to: a.payTo, resource: quote.url, expires_at: quote.expires_at,
+    sha256: quote.body.sha256, parent_record_sha256s: [...(quote.body.parent_record_sha256s ?? [])].sort(),
+    operation_id: deriveOperationId({ rail: quote.rail, kind: quote.body.kind, sha256: quote.body.sha256, parent_record_sha256s: quote.body.parent_record_sha256s ?? [] }),
   });
 }
-const RESPONSE_KEYS = ["authorized", "intent_id", "rail", "pay_to", "amount", "network", "asset", "payment_payload"];
+const RESPONSE_KEYS = ["authorized", "intent_id", "operation_id", "rail", "pay_to", "amount", "network", "asset", "payment_payload"];
 function checkSignerResponse(res, binding, required) {
   if (!obj(res) || res.authorized !== true) fail("external_signer_not_authorized");
   if (Object.keys(res).some(k => !RESPONSE_KEYS.includes(k)) || !RESPONSE_KEYS.every(k => Object.hasOwn(res, k))) fail("external_signer_response_mismatch");
-  if (res.intent_id !== binding.intent_id || res.rail !== binding.rail || !sameAddress(res.pay_to, binding.pay_to) ||
+  if (res.intent_id !== binding.intent_id || res.operation_id !== binding.operation_id || res.rail !== binding.rail || !sameAddress(res.pay_to, binding.pay_to) ||
       res.amount !== ATOMIC || res.network !== binding.network || !sameAddress(res.asset, binding.asset)) fail("external_signer_response_mismatch");
   const p = res.payment_payload;
   if (!obj(p) || !obj(p.payload) || !obj(p.payload.authorization)) fail("external_signer_response_mismatch");
@@ -271,7 +316,7 @@ export function createExternalSignerAdapter({ target, token, ledger, pins, timeo
     reserveAuthorizedIntent: async quote => {
       const binding = bindQuote(quote, pins);
       if (binding.expires_at <= now()) return { approved: false };
-      const r = await ledger.reserve(binding.intent_id, binding.rail);
+      const r = await ledger.reserve(binding.intent_id, binding.rail, binding.operation_id);
       if (r.approved !== true) return { approved: false, duplicate: r.duplicate === true };
       bindings.set(binding.intent_id, { binding, required: structuredClone(quote.required) });
       current = binding.intent_id;
@@ -284,6 +329,7 @@ export function createExternalSignerAdapter({ target, token, ledger, pins, timeo
       if (entry.binding.expires_at <= now()) fail("intent_expired_no_submission");
       if (target.kind === "unix") checkUnixSocket(target.socketPath);
       const res = await postSigner(target, { ...entry.binding, required: entry.required }, token, timeoutMs);
+      bindings.delete(id); // consumed; release notifications for unknown bindings are harmless
       return checkSignerResponse(res, entry.binding, entry.required);
     },
     persistOriginalAuthorization: async record => ledger.persist(record.intent_id, record),
@@ -315,7 +361,12 @@ export async function configureExternalSignerFromEnv(env = process.env) {
   }
   const keys = privateJson(env.CDM_TRUSTED_KEYS_FILE, MAX_KEY_SNAPSHOT_BYTES, "trusted_key_snapshot_unsafe");
   let token;
-  if (env.CDM_EXTERNAL_SIGNER_TOKEN_FILE !== undefined && env.CDM_EXTERNAL_SIGNER_TOKEN_FILE !== "") {
+  // Loopback TCP is reachable by any local process, so a bearer token is mandatory there.
+  // A Unix socket relies on 0600 socket permissions; a token is optional but used if configured.
+  const tokenConfigured = env.CDM_EXTERNAL_SIGNER_TOKEN_FILE !== undefined;
+  if (target.kind === "tcp" && (!tokenConfigured || env.CDM_EXTERNAL_SIGNER_TOKEN_FILE === "")) fail("external_signer_token_required_for_tcp");
+  if (tokenConfigured) {
+    if (env.CDM_EXTERNAL_SIGNER_TOKEN_FILE === "") fail("external_signer_token_invalid");
     token = readPrivateFile(env.CDM_EXTERNAL_SIGNER_TOKEN_FILE, MAX_TOKEN_BYTES, "external_signer_token_file_unsafe").toString("utf8").trim();
     if (!/^[\x21-\x7e]{16,1024}$/.test(token)) fail("external_signer_token_invalid");
   }
@@ -330,4 +381,17 @@ export async function configureExternalSignerFromEnv(env = process.env) {
   await ledger.initialize();
   const authorizeAndSign = createExternalSignerAdapter({ target, token, ledger, pins, timeoutMs });
   return Object.freeze({ authorizeAndSign, pins: Object.freeze(pins), keys, ledger });
+}
+
+// CLI: node src/external-signer.mjs --init-ledger /absolute/path/ledger.json
+// Creates a new empty ledger once, in an existing 0700 directory owned by the buyer. Never overwrites.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [flag, path, ...rest] = process.argv.slice(2);
+  if (flag !== "--init-ledger" || !path || rest.length) {
+    console.error("Usage: node src/external-signer.mjs --init-ledger /absolute/path/ledger.json");
+    process.exitCode = 2;
+  } else {
+    try { await initSpendLedger(path); console.error("[cdm-mcp-v2] spend ledger initialized"); }
+    catch (e) { console.error("[cdm-mcp-v2] ledger initialization refused: " + (/^[a-z_]+$/.test(String(e?.message)) ? e.message : "error")); process.exitCode = 1; }
+  }
 }

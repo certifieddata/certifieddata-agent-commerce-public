@@ -9,9 +9,10 @@
 // No dependencies: EIP-712 hashing and secp256k1 signing use node:crypto only.
 import { createServer } from "node:http";
 import { createPrivateKey, createPublicKey, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { chmodSync, unlinkSync, existsSync } from "node:fs";
+import { chmodSync, unlinkSync, lstatSync } from "node:fs";
+import { dirname, isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
-import { readPrivateFile } from "../../src/external-signer.mjs";
+import { readPrivateFile, createSpendLedger, initSpendLedger, deriveOperationId } from "../../src/external-signer.mjs";
 
 export const NETWORK = "eip155:8453";
 export const CHAIN_ID = 8453n;
@@ -131,14 +132,22 @@ export function signDigest(key, digest) {
 // ---------------------------------------------------------------- request policy
 const fail = code => { const e = new Error(code); e.code = code; throw e; };
 const sameAddress = (a, b) => typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
-const REQ_KEYS = ["intent_id","rail","kind","amount_micro_usd","asset","network","pay_to","resource","expires_at","required"];
+const REQ_KEYS = ["intent_id","operation_id","rail","kind","sha256","parent_record_sha256s","amount_micro_usd","asset","network","pay_to","resource","expires_at","required"];
 
 export function checkRequest(body, pins, now) {
   if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(k => !REQ_KEYS.includes(k)) || !REQ_KEYS.every(k => Object.hasOwn(body, k))) fail("invalid_request");
   if (!/^[0-9a-f]{32}$/.test(String(body.intent_id)) || !Object.hasOwn(RAILS, body.rail) || !KINDS.includes(body.kind)) fail("invalid_request");
   if (body.amount_micro_usd !== 10000 || body.network !== NETWORK || !sameAddress(body.asset, ASSET)) fail("terms_not_allowed");
   if (!sameAddress(body.pay_to, pins[body.rail]) || body.resource !== RAILS[body.rail]) fail("recipient_or_resource_not_pinned");
-  if (!Number.isSafeInteger(body.expires_at) || body.expires_at <= now || body.expires_at > now + 60_000) fail("intent_expired_or_invalid");
+  if (!Number.isSafeInteger(body.expires_at) || body.expires_at <= now || body.expires_at > now + 60_000 ||
+      Math.floor(body.expires_at / 1000) <= Math.floor(now / 1000)) fail("intent_expired_or_invalid");
+  // The operation id must be exactly the canonical derivation from the artifact descriptor, so a
+  // caller cannot dodge duplicate detection by inventing a fresh operation_id.
+  if (!/^[0-9a-f]{64}$/.test(String(body.sha256)) || !Array.isArray(body.parent_record_sha256s) || body.parent_record_sha256s.length > 4 ||
+      !body.parent_record_sha256s.every(x => /^[0-9a-f]{64}$/.test(String(x)))) fail("invalid_request");
+  let expected;
+  try { expected = deriveOperationId({ rail: body.rail, kind: body.kind, sha256: body.sha256, parent_record_sha256s: body.parent_record_sha256s }); } catch { fail("invalid_request"); }
+  if (body.operation_id !== expected) fail("operation_id_mismatch");
   const req = body.required, a = req?.accepts?.[0];
   if (req?.x402Version !== 2 || !Array.isArray(req.accepts) || req.accepts.length !== 1 || req.resource?.url !== RAILS[body.rail] ||
       a?.scheme !== "exact" || a.network !== NETWORK || a.amount !== ATOMIC || !sameAddress(a.asset, ASSET) || !sameAddress(a.payTo, pins[body.rail]) ||
@@ -147,61 +156,130 @@ export function checkRequest(body, pins, now) {
   return a;
 }
 
-export function createReferenceSigner({ keyFile, pins, token, now = Date.now, log = () => {} }) {
+export function createReferenceSigner({ keyFile, pins, token, ledgerFile, maxTotalMicroUsd, maxAttempts, transport = "tcp", host = "127.0.0.1", now = Date.now, log = () => {} }) {
+  if (!["tcp", "unix"].includes(transport)) throw Error("invalid_transport");
+  // Loopback TCP is reachable by any local process: bearer authentication is mandatory.
+  if (transport === "tcp" && (typeof token !== "string" || token === "")) throw Error("signer_token_required_for_tcp");
+  if (token !== undefined && (typeof token !== "string" || !/^[\x21-\x7e]{16,1024}$/.test(token))) throw Error("signer_token_invalid");
+  if (!["127.0.0.1", "::1"].includes(host)) throw Error("signer_host_not_loopback");
+  // Durable caps and duplicate protection inside the signer, independent of the MCP ledger.
+  const ledger = createSpendLedger({ path: ledgerFile, maxTotalMicroUsd, maxAttempts, now });
   const key = loadBuyerKey(keyFile);
   for (const rail of ["direct", "stripe"]) if (!/^0x[0-9a-f]{40}$/i.test(String(pins?.[rail]))) throw Error("recipient_pins_required");
-  const seen = new Set(); // one signature per intent_id for this signer process
   const server = createServer((req, res) => {
     const reply = (status, obj) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
     if (req.method !== "POST" || req.url !== "/authorize-and-sign") return reply(404, { authorized: false });
+    // Only JSON bodies.
+    const mediaType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    if (mediaType !== "application/json") return reply(415, { authorized: false });
+    if (transport === "tcp") {
+      // Exact Host match for the bound loopback address and port (DNS rebinding defense).
+      const port = req.socket.localPort;
+      const expectedHost = (host === "::1" ? "[::1]" : "127.0.0.1") + ":" + port;
+      if (req.headers.host !== expectedHost) return reply(421, { authorized: false });
+    }
     if (token) {
       const got = Buffer.from(String(req.headers.authorization ?? "")), want = Buffer.from("Bearer " + token);
       if (got.length !== want.length || !timingSafeEqual(got, want)) return reply(401, { authorized: false });
     }
     const chunks = []; let n = 0;
     req.on("data", c => { n += c.length; if (n > 16384) { reply(413, { authorized: false }); req.destroy(); } else chunks.push(c); });
-    req.on("end", () => {
+    req.on("end", async () => {
       if (res.writableEnded) return;
+      let reserved = null;
       try {
         const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
         const a = checkRequest(body, pins, now());
-        if (seen.has(body.intent_id)) fail("duplicate_intent");
-        seen.add(body.intent_id);
+        const claim = await ledger.reserve(body.intent_id, body.rail, body.operation_id);
+        if (claim.approved !== true) fail(claim.duplicate ? "duplicate_intent_or_operation" : "signer_spend_cap_reached");
+        reserved = body.intent_id;
         const sec = Math.floor(now() / 1000);
         const validBefore = Math.min(sec + a.maxTimeoutSeconds, Math.floor(body.expires_at / 1000));
         const authorization = { from: key.address, to: a.payTo, value: ATOMIC, validAfter: String(sec - 5), validBefore: String(validBefore), nonce: "0x" + randomBytes(32).toString("hex") };
         const signature = signDigest(key, eip3009Digest(authorization));
+        // Record the signed authorization durably before returning it; the operation stays blocked
+        // until the buyer reconciles it.
+        const payment_signature = Buffer.from(JSON.stringify({ signature, authorization }), "utf8").toString("base64");
+        if (await ledger.persist(body.intent_id, { url: RAILS[body.rail], method: "POST", body: { operation_id: body.operation_id }, payment_signature }) !== true) fail("signer_ledger_persist_failed");
+        reserved = null;
         log("[reference-signer] authorized intent " + body.intent_id + " rail " + body.rail);
-        reply(200, { authorized: true, intent_id: body.intent_id, rail: body.rail, pay_to: body.pay_to, amount: ATOMIC, network: NETWORK, asset: ASSET,
+        reply(200, { authorized: true, intent_id: body.intent_id, operation_id: body.operation_id, rail: body.rail, pay_to: body.pay_to, amount: ATOMIC, network: NETWORK, asset: ASSET,
           payment_payload: { x402Version: 2, resource: { url: RAILS[body.rail], mimeType: "application/json" }, accepted: a, payload: { signature, authorization } } });
       } catch (e) {
-        log("[reference-signer] refused: " + (typeof e.code === "string" ? e.code : "invalid_request"));
+        if (reserved !== null) { try { await ledger.release(reserved); } catch {} }
+        log("[reference-signer] refused: " + (typeof e.code === "string" ? e.code : typeof e.message === "string" && /^[a-z_]+$/.test(e.message) ? e.message : "invalid_request"));
         reply(403, { authorized: false });
       }
     });
   });
-  return { server, address: key.address };
+  server.requestTimeout = 5000;
+  server.headersTimeout = 5000;
+  return { server, address: key.address, ledger, ready: ledger.initialize() };
+}
+
+// Validate the Unix socket location before binding: absolute path without "..", parent directory
+// 0700 and owned by this user. Remove an existing path only if it is a socket; never unlink a
+// regular file or symlink.
+export function prepareSocketPath(socketPath) {
+  if (typeof socketPath !== "string" || !isAbsolute(socketPath) || socketPath.split("/").includes("..")) throw Error("signer_socket_path_invalid");
+  const uid = typeof process.getuid === "function" ? process.getuid() : undefined;
+  let dir;
+  try { dir = lstatSync(dirname(socketPath)); } catch { throw Error("signer_socket_dir_unavailable"); }
+  if (!dir.isDirectory() || (dir.mode & 0o077) !== 0 || (uid !== undefined && dir.uid !== uid)) throw Error("signer_socket_dir_unsafe");
+  let st = null;
+  try { st = lstatSync(socketPath); } catch (e) { if (e?.code !== "ENOENT") throw Error("signer_socket_path_invalid"); }
+  if (st) {
+    if (!st.isSocket()) throw Error("signer_socket_path_not_a_socket");
+    unlinkSync(socketPath);
+  }
+  return socketPath;
 }
 
 // CLI: node reference-signer.mjs
 //   SIGNER_KEY_FILE=/abs/buyer.key (0600)  SIGNER_DIRECT_PAYTO=0x..  SIGNER_STRIPE_PAYTO=0x..
-//   SIGNER_PORT=8402 (loopback)  or SIGNER_SOCKET_PATH=/abs/dir/signer.sock (dir 0700)
-//   SIGNER_TOKEN_FILE=/abs/token (0600, optional)
+//   SIGNER_PORT=8402 (loopback TCP; SIGNER_TOKEN_FILE required)  or SIGNER_SOCKET_PATH=/abs/dir/signer.sock (dir 0700)
+//   SIGNER_TOKEN_FILE=/abs/token (0600; mandatory for TCP, optional for Unix socket)
+//   SIGNER_SPEND_LEDGER_FILE=/abs/dir/signer-ledger.json (existing, initialized once)  or --ledger <path>
+//   SIGNER_MAX_TOTAL_MICRO_USD=...  SIGNER_MAX_ATTEMPTS=...
+// One-time ledger creation (explicit buyer action):
+//   node reference-signer.mjs --init-ledger /abs/dir/signer-ledger.json
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-    const env = process.env;
-    const token = env.SIGNER_TOKEN_FILE ? readPrivateFile(env.SIGNER_TOKEN_FILE, 4096, "token_file_unsafe").toString("utf8").trim() : undefined;
-    const { server, address } = createReferenceSigner({ keyFile: env.SIGNER_KEY_FILE, pins: { direct: env.SIGNER_DIRECT_PAYTO, stripe: env.SIGNER_STRIPE_PAYTO }, token,
+  const args = process.argv.slice(2);
+  const env = process.env;
+  if (args[0] === "--init-ledger") {
+    try {
+      if (args.length !== 2) throw Error("usage");
+      await initSpendLedger(args[1]);
+      console.error("[reference-signer] spend ledger initialized");
+    } catch (e) {
+      console.error("[reference-signer] ledger initialization refused: " + (/^[a-z_]+$/.test(String(e?.message)) ? e.message : "error"));
+      process.exitCode = 1;
+    }
+  } else try {
+    const unix = !!env.SIGNER_SOCKET_PATH;
+    if (!unix && !env.SIGNER_TOKEN_FILE) throw Error("signer_token_required_for_tcp");
+    const token = env.SIGNER_TOKEN_FILE !== undefined ? readPrivateFile(env.SIGNER_TOKEN_FILE, 4096, "token_file_unsafe").toString("utf8").trim() : undefined;
+    if (token !== undefined && !/^[\x21-\x7e]{16,1024}$/.test(token)) throw Error("signer_token_invalid");
+    let ledgerFile = env.SIGNER_SPEND_LEDGER_FILE;
+    if (args[0] === "--ledger" && args[1] && args.length === 2) ledgerFile = args[1];
+    else if (args.length) throw Error("usage");
+    const intEnv = (v) => (typeof v === "string" && /^\d{1,15}$/.test(v) ? Number(v) : NaN);
+    const ref = createReferenceSigner({ keyFile: env.SIGNER_KEY_FILE, pins: { direct: env.SIGNER_DIRECT_PAYTO, stripe: env.SIGNER_STRIPE_PAYTO }, token,
+      ledgerFile, maxTotalMicroUsd: intEnv(env.SIGNER_MAX_TOTAL_MICRO_USD), maxAttempts: intEnv(env.SIGNER_MAX_ATTEMPTS), transport: unix ? "unix" : "tcp",
       log: m => console.error(m) });
-    if (env.SIGNER_SOCKET_PATH) {
-      if (existsSync(env.SIGNER_SOCKET_PATH)) unlinkSync(env.SIGNER_SOCKET_PATH);
+    await ref.ready; // fails closed if the ledger is missing, unsafe or corrupt; never creates it
+    const { server, address } = ref;
+    if (unix) {
+      prepareSocketPath(env.SIGNER_SOCKET_PATH);
       server.listen(env.SIGNER_SOCKET_PATH, () => { chmodSync(env.SIGNER_SOCKET_PATH, 0o600); console.error("[reference-signer] listening on unix socket; payer " + address); });
     } else {
-      const port = Number(env.SIGNER_PORT ?? 8402);
-      server.listen(port, "127.0.0.1", () => console.error("[reference-signer] listening on 127.0.0.1:" + port + "; payer " + address));
+      const rawPort = env.SIGNER_PORT ?? "8402";
+      if (!/^\d{1,5}$/.test(rawPort) || Number(rawPort) < 1 || Number(rawPort) > 65535) throw Error("signer_port_invalid");
+      const port = Number(rawPort);
+      server.listen(port, "127.0.0.1", () => console.error("[reference-signer] listening on 127.0.0.1:" + port + " (bearer token required); payer " + address));
     }
   } catch {
-    console.error("[reference-signer] startup failed; check SIGNER_KEY_FILE (0600, absolute), pins and token file.");
+    console.error("[reference-signer] startup failed; check key file, pins, TCP token file, and that the spend ledger exists and is private.");
     process.exitCode = 1;
   }
 }
