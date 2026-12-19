@@ -2,9 +2,9 @@
   "files": {
     "verify.mjs": "054f9fa069b8870357323653107b8f11ba9d5c6c4791b4ed08f2b4e243384575",
     "custody.mjs": "eacc3bfcc55be9cd2cd68b0e490cff78cd2c5c800757bfe3b4a1d76b60dc1b94",
-    "prepare.mjs": "e349e09fc79c0f7b8dbd8e860151c1d603758a49d073830172ef4a9e9c99c17a"
+    "prepare.mjs": "d8b0784f9ea7d41fb984fb2ce4b120193487f45e8a880aac9ff47522860b2a20"
   },
   "policy": "Reviewed source snapshot pinned by file digest; no runtime downloads. Review every vendor update before changing recorded checksums.",
   "public_source": "https://certifieddata.io/spec/evidence/v1/",
-  "snapshot_date": "2026-12-18"
+  "snapshot_date": "2026-12-19"
 }
