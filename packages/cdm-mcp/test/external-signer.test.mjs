@@ -367,7 +367,7 @@ test("reference signer refuses wrong token, wrong recipient, wrong amount and du
 
 test("files allowlist ships runtime src but not tests or examples with secrets", async () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  assert.equal(pkg.version, "0.1.0");
+  assert.equal(pkg.version, "0.2.0");
   assert(pkg.files.includes("src"));
   assert(existsSync(new URL("../src/external-signer.mjs", import.meta.url)));
   void mkdirSync;

@@ -4,7 +4,7 @@ A complete, buyer-owned payment setup for `@certifieddata/cdm-mcp` covering both
 
 The buyer controls the wallet and keys. CertifiedData never receives, holds, or accesses the buyer's keys or funds.
 
-> Status: included in this repository for review. It is not part of the published `0.1.0` package. The opt-in CLI mode needs an independent security review and a version decision before any release.
+> Status: shipped in `@certifieddata/cdm-mcp` `0.2.0` together with the opt-in buyer-owned external signer mode. The stock CLI keeps that mode off by default.
 
 ## Trust boundary
 
