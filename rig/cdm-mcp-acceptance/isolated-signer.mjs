@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Isolated buyer signer for the published @certifieddata/cdm-mcp@0.1.0 acceptance run.
 //
-// This is the ONLY process that ever holds the rig payer key (RIG_PAYER_PRIVATE_KEY). The parent
-// harness starts it with the key in this child's environment only, then deletes the key from its own
-// environment before it imports the published MCP package. The key never crosses the socket.
+// This is the ONLY process that ever holds the rig payer key. The launcher passes it over stdin
+// (--key-stdin), never in the environment, so /proc/<signer_pid>/environ never contains it.
+// The key never crosses the socket.
 //
 // Transport: a Unix domain socket created with mode 0600 inside a 0700 directory, plus a random
 // per-run bearer token that every request must carry. Only newline-delimited JSON requests:
@@ -161,6 +161,12 @@ export function startSignerServer({ socketPath, token, core }) {
   });
 }
 
+async function readStdinBounded(limit) {
+  const chunks = []; let n = 0;
+  for await (const c of process.stdin) { n += c.length; if (n > limit) throw new Error("signer_key_input_too_large"); chunks.push(c); }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   try {
@@ -168,9 +174,16 @@ if (isMain) {
     const socketPath = env.CDM_SIGNER_SOCKET, token = env.CDM_SIGNER_TOKEN;
     const pins = { direct: env.CDM_DIRECT_PAYTO, stripe: env.CDM_STRIPE_PAYTO };
     if (!socketPath || !token) throw new Error("signer_configuration_required");
-    const key = env.RIG_PAYER_PRIVATE_KEY;
-    delete env.RIG_PAYER_PRIVATE_KEY; // keep it only in the account object
+    // The key is accepted ONLY over stdin (--key-stdin). Refuse it in the environment, so it can never
+    // appear in /proc/<signer_pid>/environ.
+    if ("RIG_PAYER_PRIVATE_KEY" in env) throw new Error("signer_key_in_env_refused");
+    let key = null;
+    if (process.argv.includes("--key-stdin")) {
+      key = (await readStdinBounded(4096)).trim() || null;
+      if (!key) throw new Error("signer_key_missing_on_stdin");
+    }
     const core = createSignerCore({ privateKey: key, pins });
+    key = null;
     await startSignerServer({ socketPath, token, core });
     console.error("[isolated-signer] ready; key loaded: " + core.status().has_key);
     process.on("SIGTERM", () => process.exit(0));

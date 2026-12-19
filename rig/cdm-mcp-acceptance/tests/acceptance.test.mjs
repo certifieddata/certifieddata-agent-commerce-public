@@ -10,6 +10,7 @@ import { randomBytes } from "node:crypto";
 import { recoverTypedDataAddress } from "viem";
 import { createSignerCore, startSignerServer, validateQuote, SignerRefusal } from "../isolated-signer.mjs";
 import { sanitize, assertSanitized, txRef } from "../sanitize.mjs";
+import { requireYamaPtraceScope, buildHarnessEnv, buildSignerEnv } from "../launch-acceptance.mjs";
 import { connectIsolatedSigner, signerRequest, inspectPublishedInstall, PINS, EXPECTED_SHA1, EXPECTED_INTEGRITY } from "../run-published-cdm-mcp-acceptance.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -26,8 +27,8 @@ async function startSignerDirect({ key } = {}) {
   const socketPath = join(dir, "s.sock");
   const token = hex(32);
   const env = { PATH: process.env.PATH, CDM_SIGNER_SOCKET: socketPath, CDM_SIGNER_TOKEN: token, CDM_DIRECT_PAYTO: PINS.direct, CDM_STRIPE_PAYTO: PINS.stripe };
-  if (key) env.RIG_PAYER_PRIVATE_KEY = key;
-  const child = spawn(process.execPath, [join(root, "isolated-signer.mjs")], { env, stdio: ["ignore", "ignore", "pipe"] });
+  const child = spawn(process.execPath, [join(root, "isolated-signer.mjs"), ...(key ? ["--key-stdin"] : [])], { env, stdio: [key ? "pipe" : "ignore", "ignore", "pipe"] });
+  if (key) { child.stdin.on("error", () => {}); child.stdin.write(key + "\n"); child.stdin.end(); }
   let stderr = ""; child.stderr.on("data", (c) => { stderr += c.toString(); });
   const exited = new Promise((r) => child.once("exit", r));
   for (let i = 0; i < 100 && !existsSync(socketPath) && child.exitCode === null; i++) await sleep(50);
@@ -253,13 +254,17 @@ test("launcher refuses dry_run when RIG_PAYER_PRIVATE_KEY is set, without echoin
   assert.equal(existsSync(join(results, "cdm-mcp-published-acceptance-summary.json")), false);
 });
 
-test("B1: the real harness process never has the dummy payer key in /proc/<pid>/environ or process.env (pay mode via launcher)", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) || !existsSync("/proc/self/environ") }, async () => {
+const yamaScope = (() => { try { return Number.parseInt(readFileSync("/proc/sys/kernel/yama/ptrace_scope", "utf8").trim(), 10); } catch { return null; } })();
+const payAllowedHere = process.platform !== "linux" || (Number.isInteger(yamaScope) && yamaScope >= 1);
+test("B1: the real harness process never has the dummy payer key in /proc/<pid>/environ or process.env (via launcher)", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) || !existsSync("/proc/self/environ") }, async () => {
   const hold = join(mkdtempSync(join(tmpdir(), "cdm-hold-")), "hold");
   const results = mkdtempSync(join(tmpdir(), "cdm-acc-proc-"));
-  // pay mode starts the signer with the dummy key; the harness is paused at startup before any network call.
+  // Where pay mode is permitted (ptrace_scope >= 1) the launcher gets the dummy key; otherwise run dry_run,
+  // which exercises the same launcher -> harness clean-env boundary. The harness is paused at startup.
+  const modeEnv = payAllowedHere ? { CDM_ACCEPTANCE_MODE: "pay", RIG_PAYER_PRIVATE_KEY: TEST_KEY } : { CDM_ACCEPTANCE_MODE: "dry_run" };
   const child = spawn(process.execPath, [join(root, "launch-acceptance.mjs")], { stdio: ["ignore", "pipe", "pipe"],
-    env: { PATH: process.env.PATH, HOME: process.env.HOME ?? tmpdir(), CDM_ACCEPTANCE_MODE: "pay", CDM_ACCEPTANCE_INSTALL_DIR: publishedDir,
-      CDM_ACCEPTANCE_SUMMARY_OUT: results, RIG_PAYER_PRIVATE_KEY: TEST_KEY, CDM_ACCEPTANCE_TEST_HOLD_FILE: hold } });
+    env: { PATH: process.env.PATH, HOME: process.env.HOME ?? tmpdir(), CDM_ACCEPTANCE_INSTALL_DIR: publishedDir,
+      CDM_ACCEPTANCE_SUMMARY_OUT: results, CDM_ACCEPTANCE_TEST_HOLD_FILE: hold, ...modeEnv } });
   let out = ""; child.stdout.on("data", (c) => { out += c; }); child.stderr.on("data", (c) => { out += c; });
   const exited = new Promise((r) => child.once("exit", r));
   try {
@@ -312,4 +317,77 @@ test("published install inspection rejects a different version", { skip: !exists
   const p = join(tmp, "node_modules/@certifieddata/cdm-mcp/package.json");
   writeFileSync(p, JSON.stringify({ ...JSON.parse(readFileSync(p, "utf8")), version: "0.2.0" }));
   assert.throws(() => inspectPublishedInstall(tmp), /published_package_version_mismatch/);
+});
+
+test("B1-residual: isolated signer reads the key from stdin; /proc/<signer_pid>/environ has no dummy key or RIG_PAYER_PRIVATE_KEY", { skip: !existsSync("/proc/self/environ") }, async () => {
+  const signer = await startSignerDirect({ key: TEST_KEY });
+  try {
+    assert.equal(signer.socketMode, 0o600);
+    const st = await signer.call({ op: "status" });
+    assert.equal(st.has_key, true, "signer loaded the key from stdin: " + signer.stderr());
+    const environ = readFileSync("/proc/" + signer.child.pid + "/environ", "utf8");
+    const raw = TEST_KEY.slice(2);
+    assert.equal(environ.includes(raw), false);
+    assert.equal(environ.includes(raw.toUpperCase()), false);
+    assert.equal(environ.split("\0").some((e) => e.startsWith("RIG_PAYER_PRIVATE_KEY")), false);
+  } finally { await signer.stop(); }
+  // The signer refuses a key placed in its environment.
+  const dir = mkdtempSync(join(tmpdir(), "cdm-envkey-"));
+  const refused = spawnSync(process.execPath, [join(root, "isolated-signer.mjs")], { encoding: "utf8", timeout: 10_000,
+    env: { PATH: process.env.PATH, CDM_SIGNER_SOCKET: join(dir, "s.sock"), CDM_SIGNER_TOKEN: hex(32), RIG_PAYER_PRIVATE_KEY: TEST_KEY } });
+  assert.notEqual(refused.status, 0);
+  assert.equal(existsSync(join(dir, "s.sock")), false);
+});
+
+test("B1-residual: requireYamaPtraceScope fails closed unless the value is an integer >= 1", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cdm-yama-"));
+  const f = (name, content) => { const p = join(dir, name); writeFileSync(p, content); return p; };
+  assert.throws(() => requireYamaPtraceScope(f("zero", "0\n")), /ptrace_scope_too_low/);
+  assert.equal(requireYamaPtraceScope(f("one", "1\n")), 1);
+  assert.equal(requireYamaPtraceScope(f("two", "2\n")), 2);
+  assert.throws(() => requireYamaPtraceScope(join(dir, "missing")), /ptrace_scope_unavailable/);
+  for (const g of ["garbage", "", "-1", "1.5", "1a"]) assert.throws(() => requireYamaPtraceScope(f("g" + g.length + g.charCodeAt(0), g)), /ptrace_scope_invalid|ptrace_scope_too_low/, g);
+});
+
+test("B1-residual: launcher pay mode fails closed when ptrace_scope < 1 or unavailable (live on this Linux host)", { skip: process.platform !== "linux" || payAllowedHere || !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) }, () => {
+  const results = mkdtempSync(join(tmpdir(), "cdm-ptrace-"));
+  const before = new Set(readdirSync(tmpdir()).filter((n) => n.startsWith("cdm-accept-")));
+  const r = launch({ CDM_ACCEPTANCE_MODE: "pay", CDM_ACCEPTANCE_INSTALL_DIR: publishedDir, CDM_ACCEPTANCE_SUMMARY_OUT: results, RIG_PAYER_PRIVATE_KEY: TEST_KEY });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /refusing pay mode: kernel\.yama\.ptrace_scope must be >= 1/);
+  assert.equal((r.stdout + r.stderr).includes(TEST_KEY.slice(2)), false);
+  assert.equal(existsSync(join(results, "cdm-mcp-published-acceptance-summary.json")), false);
+  const after = readdirSync(tmpdir()).filter((n) => n.startsWith("cdm-accept-") && !before.has(n));
+  assert.deepEqual(after, [], "no signer temp dir created");
+});
+
+test("B1-residual: clean env builders never include the payer key, and the launcher has no ptrace bypass", () => {
+  const source = { PATH: "/usr/bin", HOME: "/home/x", RIG_PAYER_PRIVATE_KEY: TEST_KEY, CDM_ACCEPTANCE_TEST_HOLD_FILE: "/tmp/h" };
+  const h = buildHarnessEnv({ mode: "pay", installDir: "/tmp/i", socketPath: "/tmp/s", tokenFile: "/tmp/t", summaryDir: "/tmp/o", source });
+  const g = buildSignerEnv({ socketPath: "/tmp/s", token: "t".repeat(64), source });
+  for (const env of [h, g]) {
+    assert.equal("RIG_PAYER_PRIVATE_KEY" in env, false);
+    assert.equal(JSON.stringify(env).includes(TEST_KEY.slice(2)), false);
+  }
+  const launcher = readFileSync(join(root, "launch-acceptance.mjs"), "utf8");
+  assert.equal(/signerEnv\.RIG_PAYER_PRIVATE_KEY\s*=/.test(launcher), false);
+  assert.match(launcher, /signer\.stdin\.write\(key \+ "\\n"\)/);
+  assert.match(launcher, /requireYamaPtraceScope\(\)/);
+  assert.equal(/PTRACE_(BYPASS|SKIP)|SKIP_PTRACE|ALLOW_PTRACE/.test(launcher), false);
+});
+
+test("B1-residual: launcher survives a closed stdout pipe and cleans up the signer temp dir", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) }, async () => {
+  const results = mkdtempSync(join(tmpdir(), "cdm-epipe-"));
+  const before = new Set(readdirSync(tmpdir()).filter((n) => n.startsWith("cdm-accept-")));
+  const child = spawn(process.execPath, [join(root, "launch-acceptance.mjs")], { stdio: ["ignore", "pipe", "pipe"],
+    env: { PATH: process.env.PATH, HOME: process.env.HOME ?? tmpdir(), GITHUB_ACTIONS: "true", CDM_ACCEPTANCE_MODE: "dry_run",
+      CDM_ACCEPTANCE_INSTALL_DIR: publishedDir, CDM_ACCEPTANCE_SUMMARY_OUT: results } });
+  child.stdout.destroy(); // close the read end immediately so writes get EPIPE
+  let err = ""; child.stderr.on("data", (c) => { err += c; });
+  const code = await new Promise((r) => child.once("exit", r));
+  assert.equal(code, 0, err);
+  assert.equal(/EPIPE/.test(err), false, err);
+  await sleep(200);
+  const after = readdirSync(tmpdir()).filter((n) => n.startsWith("cdm-accept-") && !before.has(n));
+  assert.deepEqual(after, [], "signer temp dir left behind");
 });

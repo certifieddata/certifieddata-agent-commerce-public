@@ -362,7 +362,7 @@ export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir
             !v.isError && v.json?.verified === true && v.json?.handoffs === 2 && tamperRejected ? "pass" : "fail",
             "verified " + v.json?.verified + ", handoffs " + v.json?.handoffs + ", tamper rejected " + tamperRejected);
         } catch (e) {
-          add("custody.a_b_c", "Offline Agent A -> B -> C custody chain", "fail", "error " + String(e?.message ?? e).slice(0, 120));
+          add("custody.a_b_c", "Offline Agent A -> B -> C custody chain", "fail", "error " + redactString(String(e?.message ?? e), secrets).slice(0, 120));
         }
       } else add("custody.a_b_c", "Offline Agent A -> B -> C custody chain", "skip", "no evidence delivered");
 
@@ -373,7 +373,7 @@ export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir
     await client.close();
     await server.close();
   } catch (e) {
-    add("run.error", "Acceptance run completed without unexpected errors", "fail", "error " + String(e?.message ?? e).slice(0, 160));
+    add("run.error", "Acceptance run completed without unexpected errors", "fail", "error " + redactString(String(e?.message ?? e), secrets).slice(0, 160));
   } finally {
     // The launcher owns and stops the signer.
   }
