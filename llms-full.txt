@@ -159,7 +159,7 @@ The package reuses one existing CDM action-attestation product for seven consequ
     "asset": "USDC",
     "price_usd": "0.01",
     "additional_certifieddata_fees_usd": "0.00",
-    "availability": "catalog and exact HTTP 402 terms; server-side minimum estimated margin safeguard; never pay paused rail",
+    "availability": "catalog and exact HTTP 402 terms; the catalog says whether each rail is currently offered; never pay a paused rail",
     "rails": [
       {
         "id": "direct",
