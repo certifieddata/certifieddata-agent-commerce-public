@@ -6,12 +6,12 @@ import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, cpSync
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash, generateKeyPairSync, sign } from "node:crypto";
 import { recoverTypedDataAddress } from "viem";
 import { createSignerCore, startSignerServer, validateQuote, SignerRefusal } from "../isolated-signer.mjs";
 import { sanitize, assertSanitized, txRef } from "../sanitize.mjs";
 import { requireYamaPtraceScope, buildHarnessEnv, buildSignerEnv } from "../launch-acceptance.mjs";
-import { connectIsolatedSigner, signerRequest, inspectPublishedInstall, PINS, EXPECTED_SHA1, EXPECTED_INTEGRITY } from "../run-published-cdm-mcp-acceptance.mjs";
+import { connectIsolatedSigner, signerRequest, inspectPublishedInstall, loadPublished, checkModifiedCustody, PINS, EXPECTED_SHA1, EXPECTED_INTEGRITY } from "../run-published-cdm-mcp-acceptance.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -390,4 +390,44 @@ test("B1-residual: launcher survives a closed stdout pipe and cleans up the sign
   await sleep(200);
   const after = readdirSync(tmpdir()).filter((n) => n.startsWith("cdm-accept-") && !before.has(n));
   assert.deepEqual(after, [], "signer temp dir left behind");
+});
+
+
+test("published package: modified custody, patch commitment, digest binding and authorization without network or payment", {
+  skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json"))
+}, async () => {
+  // Test-only synthetic issuer, never published or added to production trust. No wallet or payment credentials.
+  const issuer = generateKeyPairSync("ed25519");
+  const keyId = "local-modified-custody-test";
+  const origin = "https://certifieddata.io";
+  const originalBytes = Buffer.from("local-only acceptance artifact", "utf8");
+  const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  const keys = { schema: "signing-keys.v1", issuer_url: origin, keys: [{ key_id: keyId, products: ["portable_evidence"],
+    algorithm: "Ed25519", public_key_pem: issuer.publicKey.export({ type: "spki", format: "pem" }) }], revoked: [], retired: [] };
+  const payload = { schema_version: "certifieddata.portable_evidence.v1", spec_url: origin + "/spec/evidence/v1/README.md",
+    record_id: hash(randomBytes(32)), issuer_origin: origin, keys_url: origin + "/.well-known/signing-keys.json", key_id: keyId,
+    observed_at: new Date().toISOString(), kind: "executed_task", subject_sha256: hash(originalBytes), parent_record_sha256s: [], assertion: "submitted_digest" };
+  const canonical = JSON.stringify(payload, Object.keys(payload).sort());
+  const evidence = { payload, canonical_payload: canonical, record_sha256: hash(canonical),
+    signature: sign(null, Buffer.from(canonical), issuer.privateKey).toString("base64"), signature_alg: "Ed25519" };
+  const pub = await loadPublished(inspectPublishedInstall(publishedDir).pkgDir);
+  let fetches = 0;
+  const server = pub.server.createServer({ pins: { ...PINS }, keys, fetchImpl: async () => { fetches++; throw new Error("unexpected_network"); } });
+  const client = new pub.Client({ name: "modified-custody-offline-test", version: "1.0.0" });
+  const [ta, tb] = pub.InMemoryTransport.createLinkedPair();
+  try {
+    await Promise.all([server.connect(ta), client.connect(tb)]);
+    assert.equal((await client.listTools()).tools.some(t => t.name === "cdm_issue_evidence"), false);
+    const call = async (name, args) => {
+      const r = await client.callTool({ name, arguments: args });
+      return { isError: r.isError === true, json: JSON.parse(r.content[0].text) };
+    };
+    assert.deepEqual(await checkModifiedCustody({ custody: pub.custody, keys, call, evidence, originalBytes }), {
+      lineage: true, patch_commitment: true, digest_binding: true, unauthorized_rejected: true
+    });
+    assert.equal(fetches, 0);
+  } finally {
+    await client.close();
+    await server.close();
+  }
 });
