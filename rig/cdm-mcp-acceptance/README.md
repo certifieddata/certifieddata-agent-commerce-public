@@ -28,4 +28,13 @@ Internal self-test by CertifiedData with its own test wallet. Not independent ad
 - dry_run (default): discovery and unsigned quotes on direct and stripe, payment tool absent, nothing signed.
 - pay: one $0.01 purchase on direct and one $0.01 purchase on stripe through the published cdm_issue_evidence,
   with no automatic retries. Then settlement checks per rail, offline evidence verification, replay of each paid
-  intent_id, a third purchase attempt against the $0.02 cap, and an offline Agent A -> B -> C custody chain.
+  intent_id, a third purchase attempt against the $0.02 cap, and offline unchanged and modified Agent A -> B -> C custody chains.
+
+The modified path hashes actual local artifact and patch bytes, verifies original and modified digests and a pinned chain tip,
+rejects the old issuer evidence against the new digest, rejects wrong sender/recipient keys and substituted bytes,
+and verifies the signed patch commitment (not independent verification of patch semantics or contents). It confirms no
+additional signer, payment, or merchant requests. The no-secret CI suite also exercises the same checks against the
+integrity-pinned published package using an ephemeral synthetic issuer and a network-denying fetch implementation.
+
+This harness remains pinned to 0.1.0 until the 0.2.0 tarball is published and its SHA-1/SHA-512 pins can be independently verified.
+Then update both workflows, the harness version/integrity constants, and the version assertions before running acceptance for 0.2.0.
