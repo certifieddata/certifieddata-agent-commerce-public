@@ -38,13 +38,14 @@
   },
   "files": [
     "src",
+    "examples",
     "discovery.json",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "start": "node src/index.mjs",
-    "build": "node --check src/server.mjs && node --check src/commerce.mjs && node --check src/index.mjs && node --check src/wallet-adapter.mjs",
+    "build": "node --check src/server.mjs && node --check src/commerce.mjs && node --check src/index.mjs && node --check src/wallet-adapter.mjs && node --check src/external-signer.mjs",
     "typecheck": "npm run build",
     "test": "node --test test/*.test.mjs"
   },
