@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Launcher for the published @certifieddata/cdm-mcp@0.1.0 acceptance run. Zero dependencies (Node built-ins
+// Launcher for the published @certifieddata/cdm-mcp@0.2.0 acceptance run. Zero dependencies (Node built-ins
 // plus the local sanitizer, which also uses only node:crypto). Never imports @certifieddata/cdm-mcp or npm packages.
 //
 // The workflow invokes THIS script. RIG_PAYER_PRIVATE_KEY only ever exists in the launcher's own initial

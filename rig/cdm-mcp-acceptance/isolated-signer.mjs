@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Isolated buyer signer for the published @certifieddata/cdm-mcp@0.1.0 acceptance run.
+// Isolated buyer signer for the published @certifieddata/cdm-mcp@0.2.0 acceptance run.
 //
 // This is the ONLY process that ever holds the rig payer key. The launcher passes it over stdin
 // (--key-stdin), never in the environment, so /proc/<signer_pid>/environ never contains it.

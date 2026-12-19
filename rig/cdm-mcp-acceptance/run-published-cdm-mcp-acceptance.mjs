@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Funded acceptance test of the PUBLISHED npm package @certifieddata/cdm-mcp@0.1.0.
+// Funded acceptance test of the PUBLISHED npm package @certifieddata/cdm-mcp@0.2.0.
 //
 //   CDM_ACCEPTANCE_MODE=dry_run (default)  discovery, quotes, verification wiring; never signs or pays
 //   CDM_ACCEPTANCE_MODE=pay               1 x $0.01 direct x402 + 1 x $0.01 Stripe stablecoin, $0.02 cap
@@ -22,9 +22,9 @@ import { sanitize, assertSanitized, redactString, txRef, addressSuffix } from ".
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const PACKAGE = "@certifieddata/cdm-mcp";
-export const VERSION = "0.1.0";
-export const EXPECTED_SHA1 = "de38c760f8b0cf820b62fcd09e47c1b8df3a2fd9";
-export const EXPECTED_INTEGRITY = "sha512-FhLfdU15vafBZybV8+auj/O5k1ByOB6fjrqLpsKHRPFD6QjgoqXcurW/c5w97B1yczgg80W+m0GcDOOM16OIfA==";
+export const VERSION = "0.2.0";
+export const EXPECTED_SHA1 = "a3167c9e5cc64447fba5130c338109c2c211b1d0";
+export const EXPECTED_INTEGRITY = "sha512-PNHbY4ZS8XMC6qDsozeJVMbZwcDAIRAXugqyTbEAet5yCm0pw4Gxl6awpWBTn0sruOmSoMiyaBpusTB0Vnr3GQ==";
 export const PINS = Object.freeze({ direct: "0xf643f75b1c7cf5ddb2fc673ce9e938072d47be35", stripe: "0xd0434c08757fff48b8aee902d1863da4340eebb8" });
 export const CAP_MICRO_USD = 20_000;
 export const MAX_SESSION_ATTEMPTS = 2;
@@ -208,7 +208,7 @@ export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir
     summary.published_package = { name: info.name, version: info.version, expected_sha1: EXPECTED_SHA1, expected_integrity: EXPECTED_INTEGRITY,
       tarball_verified_before_secrets: tarballOk, file_sha256: info.file_sha256 };
     add("package.installed", "Installed package is " + PACKAGE + "@" + VERSION, "pass", "version " + info.version);
-    add("package.tarball", "Tarball SHA-1 and SHA-512 match the published 0.1.0",
+    add("package.tarball", "Tarball SHA-1 and SHA-512 match the published 0.2.0",
       tarballOk === true ? "pass" : tarballOk === false ? "fail" : "skip",
       tarballOk === true ? "verified in the workflow before secrets" : tarballOk === false ? "recorded tarball hashes differ" : "no workflow tarball record (local run)");
     add("isolation.harness_env", "Payer key never present in the harness/MCP process environment (process.env and /proc/self/environ)", "pass",

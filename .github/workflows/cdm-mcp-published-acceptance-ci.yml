@@ -30,21 +30,21 @@ jobs:
       - name: Install harness dependencies (lockfile, no install scripts)
         working-directory: rig/cdm-mcp-acceptance
         run: npm ci --ignore-scripts
-      - name: Download, integrity-check and install published @certifieddata/cdm-mcp@0.1.0
+      - name: Download, integrity-check and install published @certifieddata/cdm-mcp@0.2.0
         run: |
           set -euo pipefail
           DIR="${RUNNER_TEMP}/cdm-mcp-published"
           rm -rf "$DIR"
           mkdir -p "$DIR"
           cd "$DIR"
-          URL="https://registry.npmjs.org/@certifieddata/cdm-mcp/-/certifieddata-cdm-mcp-0.1.0.tgz"
+          URL="https://registry.npmjs.org/@certifieddata/cdm-mcp/-/certifieddata-cdm-mcp-0.2.0.tgz"
           if ! curl -fsSL --retry 3 -o pkg.tgz "$URL"; then
-            URL="https://registry.npmjs.org/@certifieddata/cdm-mcp/-/cdm-mcp-0.1.0.tgz"
+            URL="https://registry.npmjs.org/@certifieddata/cdm-mcp/-/cdm-mcp-0.2.0.tgz"
             curl -fsSL --retry 3 -o pkg.tgz "$URL"
           fi
-          echo "de38c760f8b0cf820b62fcd09e47c1b8df3a2fd9  pkg.tgz" | sha1sum -c -
+          echo "a3167c9e5cc64447fba5130c338109c2c211b1d0  pkg.tgz" | sha1sum -c -
           ACTUAL_INTEGRITY="sha512-$(openssl dgst -sha512 -binary pkg.tgz | base64 -w0)"
-          test "$ACTUAL_INTEGRITY" = "sha512-FhLfdU15vafBZybV8+auj/O5k1ByOB6fjrqLpsKHRPFD6QjgoqXcurW/c5w97B1yczgg80W+m0GcDOOM16OIfA=="
+          test "$ACTUAL_INTEGRITY" = "sha512-PNHbY4ZS8XMC6qDsozeJVMbZwcDAIRAXugqyTbEAet5yCm0pw4Gxl6awpWBTn0sruOmSoMiyaBpusTB0Vnr3GQ=="
           printf '{"url":"%s","sha1":"%s","integrity":"%s"}\n' "$URL" "$(sha1sum pkg.tgz | cut -d' ' -f1)" "$ACTUAL_INTEGRITY" > tarball-integrity.json
           printf '{"name":"cdm-mcp-published-install","private":true}\n' > package.json
           npm install --ignore-scripts --no-audit --no-fund ./pkg.tgz
