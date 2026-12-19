@@ -23,6 +23,7 @@
   },
   "discovery": {
     "llm_guide": "./llms-full.txt",
+    "cdm_mcp_v2_review_candidate": "./packages/cdm-mcp/discovery.json",
     "docs_overview": "./docs/overview.md",
     "docs_quickstart": "./docs/quickstart.md",
     "examples_json": "./examples/json/",

@@ -1,0 +1,96 @@
+{
+  "schema_version": "certifieddata.cdm_mcp.preview.v1",
+  "name": "CertifiedData Commerce MCP (CDMCP v2)",
+  "package": "@certifieddata/cdm-mcp",
+  "package_version": "0.1.0",
+  "status": "private_workspace_review_candidate_not_published",
+  "transport": "stdio",
+  "chatgpt_plugin": false,
+  "install": "From reviewed source checkout: pnpm install --frozen-lockfile; pnpm --filter @certifieddata/cdm-mcp start",
+  "entry_point": "packages/cdm-mcp/src/index.mjs",
+  "default_wallet_execution": false,
+  "catalog": "https://certifieddata.io/api/machine/catalog",
+  "product_id": "cdm_action_attestation_v1",
+  "payment": {
+    "protocol": "x402 v2",
+    "network": "eip155:8453",
+    "asset": "USDC",
+    "price_usd": "0.01",
+    "additional_certifieddata_fees_usd": "0.00",
+    "availability": "catalog and exact HTTP 402 terms; server-side minimum estimated margin safeguard; never pay paused rail",
+    "rails": [
+      {
+        "id": "direct",
+        "method": "POST",
+        "url": "https://certifieddata.io/api/cdm/evidence"
+      },
+      {
+        "id": "stripe",
+        "method": "POST",
+        "url": "https://certifieddata.io/api/cdm/stripe/evidence"
+      }
+    ]
+  },
+  "kinds": [
+    "research_report",
+    "generated_dataset",
+    "prediction",
+    "purchased_artifact",
+    "executed_task",
+    "delivered_document",
+    "ai_decision"
+  ],
+  "tools": [
+    {
+      "name": "cdm_discover",
+      "side_effect": "none",
+      "auth": "none; public catalog"
+    },
+    {
+      "name": "cdm_prepare_evidence",
+      "side_effect": "unpaid quote request only",
+      "auth": "owner-provisioned recipient pin"
+    },
+    {
+      "name": "cdm_verify_evidence",
+      "side_effect": "none",
+      "auth": "owner-provisioned local trusted public issuer key snapshot",
+      "price_usd": "0.00"
+    },
+    {
+      "name": "cdm_verify_custody",
+      "side_effect": "none",
+      "auth": "owner-provisioned local trusted public issuer key snapshot",
+      "price_usd": "0.00"
+    },
+    {
+      "name": "cdm_workflow_guide",
+      "side_effect": "none",
+      "auth": "none"
+    },
+    {
+      "name": "cdm_issue_evidence",
+      "side_effect": "may spend one cent",
+      "availability": "only with independently authorized and durably reserving host wallet adapter; absent from stock CLI",
+      "auth": "host spending policy, independent wallet, exact quote, trusted key snapshot"
+    }
+  ],
+  "custody": {
+    "price_usd": "0.00",
+    "spec": "https://certifieddata.io/spec/evidence/v1/custody.md",
+    "local_module": "./src/vendor/custody.mjs",
+    "private_keys": "remain inside wallet/agent signing boundary; not MCP inputs"
+  },
+  "discovery": {
+    "guide": "https://certifieddata.io/agents/workflows#portable-evidence",
+    "graph": "https://certifieddata.io/spec/evidence/v1/adoption-graph.json",
+    "examples": "https://certifieddata.io/spec/evidence/v1/workflow-examples.json",
+    "evidence_spec": "https://certifieddata.io/spec/evidence/v1/README.md"
+  },
+  "limitations": [
+    "No new SKU, no live funds in tests, no npm publication or directory registration",
+    "Payer host must enforce durable per-operation, per-payment, 24-hour and 30-day spend limits; this package is not a standalone wallet or cross-process budget store",
+    "Verification proves issuer signature and digest match, not truth, independent execution or compliance",
+    "Never forward buyer receipt, transaction identifiers, signed payment authorization or keys with portable evidence"
+  ]
+}
