@@ -206,7 +206,7 @@ test("workflow is workflow_dispatch only, dry_run by default, pinned actions, le
   assert.equal(installBlock.includes("secrets."), false);
   assert.match(installBlock, /sha1sum -c -/);
   assert.match(installBlock, new RegExp(EXPECTED_SHA1));
-  assert.match(installBlock, /sha512-FhLfdU15vafBZybV8\+auj\/O5k1ByOB6fjrqLpsKHRPFD6QjgoqXcurW\/c5w97B1yczgg80W\+m0GcDOOM16OIfA==/);
+  assert.match(installBlock, /sha512-PNHbY4ZS8XMC6qDsozeJVMbZwcDAIRAXugqyTbEAet5yCm0pw4Gxl6awpWBTn0sruOmSoMiyaBpusTB0Vnr3GQ==/);
   assert.match(installBlock, /npm install --ignore-scripts/);
   assert.match(installBlock, /RUNNER_TEMP/);
   assert.match(wf, /RIG_PAYER_PRIVATE_KEY: \$\{\{ inputs\.mode == 'pay' && secrets\.RIG_PAYER_PRIVATE_KEY \|\| '' \}\}/);
@@ -310,12 +310,12 @@ test("B1: an error thrown during a check that contains a dummy key and bearer to
 
 test("published install inspection rejects a different version", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) }, () => {
   const info = inspectPublishedInstall(publishedDir);
-  assert.equal(info.version, "0.1.0");
+  assert.equal(info.version, "0.2.0");
   const tmp = mkdtempSync(join(tmpdir(), "cdm-ver-"));
   mkdirSync(join(tmp, "node_modules/@certifieddata"), { recursive: true });
   cpSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp"), join(tmp, "node_modules/@certifieddata/cdm-mcp"), { recursive: true });
   const p = join(tmp, "node_modules/@certifieddata/cdm-mcp/package.json");
-  writeFileSync(p, JSON.stringify({ ...JSON.parse(readFileSync(p, "utf8")), version: "0.2.0" }));
+  writeFileSync(p, JSON.stringify({ ...JSON.parse(readFileSync(p, "utf8")), version: "0.3.0" }));
   assert.throws(() => inspectPublishedInstall(tmp), /published_package_version_mismatch/);
 });
 

@@ -1,6 +1,6 @@
 # Published @certifieddata/cdm-mcp acceptance harness
 
-Runs the acceptance test for the published npm package @certifieddata/cdm-mcp@0.1.0, driven only by
+Runs the acceptance test for the published npm package @certifieddata/cdm-mcp@0.2.0, driven only by
 .github/workflows/cdm-mcp-published-acceptance.yml (workflow_dispatch, default dry_run).
 Internal self-test by CertifiedData with its own test wallet. Not independent adoption and not Transaction Zero.
 
@@ -36,5 +36,4 @@ and verifies the signed patch commitment (not independent verification of patch 
 additional signer, payment, or merchant requests. The no-secret CI suite also exercises the same checks against the
 integrity-pinned published package using an ephemeral synthetic issuer and a network-denying fetch implementation.
 
-This harness remains pinned to 0.1.0 until the 0.2.0 tarball is published and its SHA-1/SHA-512 pins can be independently verified.
-Then update both workflows, the harness version/integrity constants, and the version assertions before running acceptance for 0.2.0.
+This harness is pinned to the published 0.2.0 tarball, whose SHA-1 and SHA-512 were checked against the npm registry after publication.

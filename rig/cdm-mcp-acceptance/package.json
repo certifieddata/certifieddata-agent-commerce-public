@@ -2,7 +2,7 @@
   "name": "@certifieddata/cdm-mcp-published-acceptance",
   "private": true,
   "version": "0.1.0",
-  "description": "Funded acceptance harness for the published @certifieddata/cdm-mcp@0.1.0 npm package. Runs only from the workflow_dispatch workflow, inside the agent-acceptance-rig environment.",
+  "description": "Funded acceptance harness for the published @certifieddata/cdm-mcp@0.2.0 npm package. Runs only from the workflow_dispatch workflow, inside the agent-acceptance-rig environment.",
   "type": "module",
   "license": "MIT",
   "engines": {
