@@ -37,6 +37,8 @@ Never trust an address or key merely because the seller's HTTP response, artifac
 | cdm_workflow_guide | Stable guide, graph, spec and offline demo links; free |
 | cdm_issue_evidence | **Absent by default**. Only exposed when a trusted host injects its independent wallet adapter; a one-cent spend may result |
 
+The MCP server only verifies custody chains (`cdm_verify_custody`). Adding signed handoffs is a local library operation: use `initCustody`, `proposeHandoff` and `acceptHandoff` from the vendored [src/vendor/custody.mjs](src/vendor/custody.mjs) in your own agent process, where the custody signing keys stay.
+
 The seven kinds are not separate products; these are contexts for one generic evidence contract. A new issuance is 0.01 USD total (10,000 atomic USDC on Base) on either route only when the authoritative catalog and matching live challenge offer it. No additional CertifiedData fee; external wallet funding fees may apply. Do not pay when prices differ, availability is false or any terms mismatch. The merchant's existing 10% minimum estimated margin gate is authoritative; the MCP neither overrides nor estimates it.
 
 ## Enable independent payer execution (host integration only)

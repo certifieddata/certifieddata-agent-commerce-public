@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "rig/agent-acceptance/**"
-      - "packages/cdm-mcp/src/**"
+      - "packages/cdm-mcp/**"
       - ".github/workflows/agent-acceptance-rig*.yml"
 
 permissions:
