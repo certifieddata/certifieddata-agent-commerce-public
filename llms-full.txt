@@ -137,18 +137,18 @@ Do not infer unsupported payment rails, unsupported statuses, private routing lo
 If ambiguity: read manifest → capability manifest → OpenAPI/AsyncAPI → schema → state machine → prose docs
 
 
-CDMCP V2 — INDEPENDENT COMMERCE MCP (PRIVATE REVIEW CANDIDATE; NOT PUBLISHED)
+CDMCP V2 — INDEPENDENT COMMERCE MCP (PUBLISHED ON NPM AS @certifieddata/cdm-mcp)
 The package reuses one existing CDM action-attestation product for seven consequential output kinds. The stock local stdio server offers unsigned quotes and offline verification; a separately approved host wallet adapter is required for paid execution. The live catalog decides availability. Verification and local custody append are free; the only paid issuance is one cent on an enabled rail. No provider-side raw artifact upload. Not the existing OpenAI MCP submission.
 
 {
   "schema_version": "certifieddata.cdm_mcp.preview.v1",
   "name": "CertifiedData Commerce MCP (CDMCP v2)",
   "package": "@certifieddata/cdm-mcp",
-  "package_version": "0.1.0",
-  "status": "private_workspace_review_candidate_not_published",
+  "package_version": "0.2.0",
+  "status": "published_on_npm",
   "transport": "stdio",
   "chatgpt_plugin": false,
-  "install": "From reviewed source checkout: pnpm install --frozen-lockfile; pnpm --filter @certifieddata/cdm-mcp start",
+  "install": "npx -y @certifieddata/cdm-mcp",
   "entry_point": "packages/cdm-mcp/src/index.mjs",
   "default_wallet_execution": false,
   "catalog": "https://certifieddata.io/api/machine/catalog",
@@ -213,7 +213,7 @@ The package reuses one existing CDM action-attestation product for seven consequ
     {
       "name": "cdm_issue_evidence",
       "side_effect": "may spend one cent",
-      "availability": "only with independently authorized and durably reserving host wallet adapter; absent from stock CLI",
+      "availability": "absent from the stock CLI; only with independently authorized and durably reserving host wallet adapter, or the explicit operator opt-in CDM_ENABLE_EXTERNAL_SIGNER=1 with the buyer's own local external signer",
       "auth": "host spending policy, independent wallet, exact quote, trusted key snapshot"
     }
   ],
@@ -230,7 +230,7 @@ The package reuses one existing CDM action-attestation product for seven consequ
     "evidence_spec": "https://certifieddata.io/spec/evidence/v1/README.md"
   },
   "limitations": [
-    "No new SKU, no live funds in tests, no npm publication or directory registration",
+    "No new SKU and no directory registration; separate from @certifieddata/mcp-server, the API-key MCP server submitted to OpenAI",
     "Payer host must enforce durable per-operation, per-payment, 24-hour and 30-day spend limits; this package is not a standalone wallet or cross-process budget store",
     "Verification proves issuer signature and digest match, not truth, independent execution or compliance",
     "Never forward buyer receipt, transaction identifiers, signed payment authorization or keys with portable evidence"

@@ -3,6 +3,10 @@ import { z } from "zod";
 import { createCommerce, KINDS, GUIDE, SPEC, ORIGIN } from "./commerce.mjs";
 import { verifyPassport } from "./vendor/verify.mjs";
 import { verifyCustody } from "./vendor/custody.mjs";
+import { readFileSync } from "node:fs";
+
+// Report the published package version so the MCP serverInfo can never drift from package.json.
+const PACKAGE_VERSION=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 
 const digest=z.string().regex(/^[0-9a-f]{64}$/);
 const unknownObject=z.record(z.string(),z.unknown());
@@ -24,7 +28,7 @@ const externalRead = {...readonly,openWorldHint:true};
 export function createServer(config={}) {
   const keys=config.keys===undefined?undefined:structuredClone(config.keys);
   const commerce=createCommerce({...config,keys});
-  const server=new McpServer({name:"certifieddata-cdm-mcp-v2",version:"0.1.0"});
+  const server=new McpServer({name:"certifieddata-cdm-mcp-v2",version:PACKAGE_VERSION});
   server.registerTool("cdm_discover", {
     description:"Read the current CDM portable evidence catalog, prices and rail availability. No payment. Catalog indicates whether the merchant cost safeguard permits issuance.",
     inputSchema:{}, annotations:externalRead,

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { readFileSync } from "node:fs";
 import { createServer } from "../src/server.mjs";
 async function withClient(config,run) {
   const server=createServer(config),client=new Client({name:"local-test",version:"1.0.0"}),[a,b]=InMemoryTransport.createLinkedPair();
@@ -37,4 +38,18 @@ test("cdm_verify_custody accepts optional schema-validated trusted_agent_key_ids
     assert.equal(missingKeys.isError,true);
     assert.equal(JSON.parse(missingKeys.content[0].text).code,"trusted_key_snapshot_required");
   });
+});
+test("MCP serverInfo version matches package.json",async()=>{
+  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+  await withClient({},async client=>{
+    assert.equal(client.getServerVersion().version,pkg.version);
+    assert.equal(client.getServerVersion().name,"certifieddata-cdm-mcp-v2");
+  });
+});
+test("discovery contract describes the published package",()=>{
+  const d=JSON.parse(readFileSync(new URL("../discovery.json",import.meta.url),"utf8"));
+  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+  assert.equal(d.package_version,pkg.version);
+  assert.equal(d.status,"published_on_npm");
+  assert.equal(pkg.mcpName,"io.github.certifieddata/cdm-mcp");
 });

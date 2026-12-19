@@ -1,5 +1,6 @@
 {
   "name": "@certifieddata/cdm-mcp",
+  "mcpName": "io.github.certifieddata/cdm-mcp",
   "version": "0.2.0",
   "description": "Standalone CertifiedData Commerce MCP (CDMCP v2): unsigned $0.01 x402 and Stripe stablecoin portable-evidence quotes, plus free offline evidence and custody verification. Separate from @certifieddata/mcp-server, the API-key MCP server submitted to OpenAI.",
   "type": "module",

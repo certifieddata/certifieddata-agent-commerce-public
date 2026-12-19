@@ -126,8 +126,8 @@ docs/authentication.md
 > Quickstart
 docs/quickstart.md
 
-## CDMCP v2 — independent commerce MCP (private review candidate)
+## CDMCP v2 — independent commerce MCP (published on npm as @certifieddata/cdm-mcp)
 
-> Read-only catalog, unsigned one-cent evidence quotes, free verification and local custody. Paid execution requires a separately authorized host wallet and is absent from the stock CLI. Not published or part of the OpenAI MCP submission.
+> Published on npm: `npx -y @certifieddata/cdm-mcp` (Node.js 20+). Read-only catalog, unsigned one-cent evidence quotes, free verification and local custody. Payment execution is off by default and absent from the stock CLI unless the operator sets CDM_ENABLE_EXTERNAL_SIGNER=1 with the buyer's own local external signer, or a separately authorized host wallet is injected. Not part of the OpenAI MCP submission.
 packages/cdm-mcp/README.md
 packages/cdm-mcp/discovery.json
