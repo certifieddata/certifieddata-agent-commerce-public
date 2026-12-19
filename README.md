@@ -282,6 +282,7 @@ The canonical sources of truth are:
 - [Receipt verification](https://certifieddata.io/agent-commerce/authorization)
 
 
-### CDMCP v2 (independent commerce MCP — review candidate)
+### CDMCP v2 (independent commerce MCP, published on npm)
 
-The separate [private workspace integration](packages/cdm-mcp/README.md) provides CDM catalog discovery, unpaid quote preparation and free portable-evidence/custody verification. Its [machine-readable contract](packages/cdm-mcp/discovery.json) describes both penny rails and seven workflows. Paid execution requires an independently authorized host wallet; absent from the stock CLI. No change to the existing OpenAI MCP submission and no npm/directory publication.
+The separate [CertifiedData Commerce MCP](packages/cdm-mcp/README.md), published on npm as [`@certifieddata/cdm-mcp`](https://www.npmjs.com/package/@certifieddata/cdm-mcp) (`npx -y @certifieddata/cdm-mcp`, Node.js 20+), provides CDM catalog discovery, unpaid quote preparation and free portable-evidence/custody verification. Its [machine-readable contract](packages/cdm-mcp/discovery.json) describes both penny rails and seven workflows. By default it exposes five tools and cannot spend anything; payment execution stays off unless an independently authorized host wallet is injected or the operator sets `CDM_ENABLE_EXTERNAL_SIGNER=1` with the buyer's own local external signer. It is separate from [`@certifieddata/mcp-server`](packages/mcp-server), the API-key MCP server submitted to OpenAI, and changes nothing in that submission.
+- [CertifiedData MCP on Glama](https://glama.ai/mcp/servers/certifieddata/certifieddata-agent-commerce-public) (listing for `@certifieddata/mcp-server`)

@@ -1,6 +1,6 @@
-# CDMCP v2 — CertifiedData Commerce MCP (draft)
+# CDMCP v2 — CertifiedData Commerce MCP
 
-**Independent agent-only integration; private workspace package. Not the existing MCP server submitted to OpenAI, not published to npm, not a directory submission.** The stock stdio process cannot execute payments. This review candidate reuses CertifiedData's existing generic evidence route and two x402 settlement options, without adding a payment processor, a new SKU, a wallet key store or merchant-side inference.
+**Published on npm as `@certifieddata/cdm-mcp`.** It is a separate, agent-only local MCP server, distinct from `@certifieddata/mcp-server`, the API-key MCP server submitted to OpenAI. Run it with `npx -y @certifieddata/cdm-mcp` on Node.js 20 or newer. By default it offers five tools (`cdm_discover`, `cdm_prepare_evidence`, `cdm_verify_evidence`, `cdm_verify_custody` and `cdm_workflow_guide`) that need no API keys and spend nothing. Payment execution is off by default: `cdm_issue_evidence` stays unregistered unless the operator sets `CDM_ENABLE_EXTERNAL_SIGNER=1` with the buyer's own local external signer, or a trusted host injects its own wallet adapter. The server reuses CertifiedData's existing generic evidence route and two x402 settlement options, without adding a payment processor, a new SKU, a wallet key store or merchant-side inference.
 
 - [Machine-readable contract](discovery.json)
 - [Live machine catalog](https://certifieddata.io/api/machine/catalog) (availability and price authority)
@@ -10,7 +10,13 @@
 
 ## Run the unsigned-quote and verification server
 
-From a reviewed copy of this repository, Node 20+ and pnpm 9:
+From npm, Node.js 20 or newer:
+
+```sh
+npx -y @certifieddata/cdm-mcp
+```
+
+From a checkout of this repository, Node 20+ and pnpm 9:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -18,7 +24,7 @@ pnpm --filter @certifieddata/cdm-mcp test
 pnpm --filter @certifieddata/cdm-mcp start
 ```
 
-Configure a local MCP client to run the reviewed `packages/cdm-mcp/src/index.mjs` with Node over stdio. No HTTP listener, OAuth session, wallet secret, or API key is required. The user/operator can provision these settings locally before running it:
+Configure a local MCP client to run `npx -y @certifieddata/cdm-mcp` (or `packages/cdm-mcp/src/index.mjs` from a checkout) with Node over stdio. No HTTP listener, OAuth session, wallet secret, or API key is required. The user/operator can provision these settings locally before running it:
 
 | Setting | Purpose |
 |---|---|
@@ -70,7 +76,7 @@ const server = createServer({
 // Connect only to the independently authorized local agent host's transport.
 ```
 
-`host` is an illustrative interface, not a bundled signer or budget database. Use a reviewed existing x402 client (the acceptance rig uses the exact EVM scheme); register Base only, enforce its one-cent ceiling, pin the recipient, and limit the signer to this operation. The adapter cannot be configured through an MCP tool. The locally pinned helper provenance is recorded in [src/vendor/provenance.json](src/vendor/provenance.json). The one-shot intent map is in memory; the caller's durable wallet/store is mandatory to enforce shared spending limits and stable operation IDs across restarts or fresh quotes. Deny new reservations for an ambiguous operation until it is reconciled. Only standard exact Base USDC EIP-3009 65-byte EOA signatures are supported in this preview; other wallet schemes require review.
+`host` is an illustrative interface, not a bundled signer or budget database. Use a reviewed existing x402 client (the acceptance rig uses the exact EVM scheme); register Base only, enforce its one-cent ceiling, pin the recipient, and limit the signer to this operation. The adapter cannot be configured through an MCP tool. The locally pinned helper provenance is recorded in [src/vendor/provenance.json](src/vendor/provenance.json). The one-shot intent map is in memory; the caller's durable wallet/store is mandatory to enforce shared spending limits and stable operation IDs across restarts or fresh quotes. Deny new reservations for an ambiguous operation until it is reconciled. Only standard exact Base USDC EIP-3009 65-byte EOA signatures are supported; other wallet schemes are not supported.
 
 ### Optional session spend cap and unused-reservation release
 
@@ -106,9 +112,6 @@ A turnkey reference signer and host integration are in [examples/external-signer
 
 A signs and issues evidence after approval; B verifies artifact bytes and independently trusted issuer signature; B signs local custody with A, then forwards unchanged to C or preserves a changed digest. C can verify and append its own acknowledgment for free. Use the pinned local custody implementation or the public reference after review. Custody keys stay controlled by the participating agents. Signature and digest match do not prove authorship, real-world execution, correctness, settlement rights, identity or compliance. A linked parent needs separate verification. A pinned independent chain tip is needed to detect truncation.
 
-## Release gates
+## Release status
 
-1. Local mock tests plus full repository CI; verify no changes to the existing OpenAI MCP tool list or submission.
-2. Independent security review of the trust boundary, exact quote validation, secure storage, adapter authorization and budget reservations. No wallet secrets in model context.
-3. Unfunded sandbox/mocked acceptance; revalidate the live catalog and independently approved recipient pins. Run the separately authorized funded test only after reconciliation and existing cost and security holds are closed. Do not claim these tests are external customers.
-4. Only then consider publishing a separate package, site and LLM discovery entry, non-ChatGPT MCP registries, and independent agent outreach. Do not register this as the submitted OpenAI plugin or use the existing plugin to market or execute its payments.
+`@certifieddata/cdm-mcp` is published on npm after local mock tests, full repository CI, independent security review of the trust boundary, and published-package acceptance runs, including a funded $0.02 acceptance across both rails. Those runs are internal self-tests, not external customers. Further releases should repeat the same checks. This package is not the submitted OpenAI plugin and should not be registered as one, and the existing plugin should not be used to market or execute its payments.
