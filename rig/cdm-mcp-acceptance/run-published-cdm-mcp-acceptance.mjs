@@ -82,7 +82,7 @@ export function inspectPublishedInstall(dir) {
   return { pkgDir, name: pkg.name, version: pkg.version, file_sha256: files };
 }
 
-async function loadPublished(pkgDir) {
+export async function loadPublished(pkgDir) {
   const imp = (p) => import(pathToFileURL(join(pkgDir, p)).href);
   const sdkRoot = join(pkgDir, "..", "..", "@modelcontextprotocol", "sdk", "dist", "esm");
   return {
@@ -122,6 +122,58 @@ async function receiptFor(tx) {
 const usdcTransfers = (receipt) => (receipt?.logs ?? [])
   .filter((l) => l.address?.toLowerCase() === USDC && l.topics?.[0] === TRANSFER_TOPIC && l.topics.length === 3)
   .map((l) => ({ from: "0x" + l.topics[1].slice(-40), to: "0x" + l.topics[2].slice(-40), value: BigInt(l.data) }));
+
+// Exercise modified custody using actual local bytes, not placeholder digests. No payment tools are called.
+export async function checkModifiedCustody({ custody, keys, call, evidence, originalBytes }) {
+  const original = sha256(originalBytes);
+  const patch = Buffer.from("\nlocal custody acceptance modification", "utf8");
+  const modifiedBytes = Buffer.concat([originalBytes, patch]);
+  const modified = sha256(modifiedBytes);
+  const patchDigest = sha256(patch);
+  const agent = () => generateKeyPairSync("ed25519");
+  const [A, B, C, outsider] = [agent(), agent(), agent(), agent()];
+  const root = custody.initCustody(evidence, keys);
+  const ab = custody.acceptHandoff(root, custody.proposeHandoff(root, keys, original, A.privateKey, B.publicKey), keys, original, B.privateKey);
+  const proposal = custody.proposeHandoff(ab, keys, modified, B.privateKey, C.publicKey, { patchSha256: patchDigest });
+  const abc = custody.acceptHandoff(ab, proposal, keys, modified, C.privateKey);
+  const pin = abc.entries[1].link_sha256;
+  const verify = (chain, current = modified, originalDigest = original) =>
+    call("cdm_verify_custody", { chain, current_sha256: current, original_sha256: originalDigest, expected_tip: pin });
+  const rejected = (r) => r.isError === true || r.json?.verified === false;
+  const throws = (fn, message) => {
+    try { fn(); return false; } catch (e) { return e?.message === message; }
+  };
+
+  const v = await verify(abc);
+  const entry = v.json?.entries?.[1];
+  const originalEvidence = await call("cdm_verify_evidence", { evidence, artifact_sha256: original });
+  const changedEvidence = await call("cdm_verify_evidence", { evidence, artifact_sha256: modified });
+  const wrongCurrent = await verify(abc, original);
+  const wrongOriginal = await verify(abc, modified, modified);
+  const tampered = structuredClone(abc);
+  tampered.entries[1].payload.patch_sha256 = sha256(Buffer.concat([patch, Buffer.from("tampered")]));
+  const wrongPatch = await verify(tampered);
+  const truncated = await verify(ab, original);
+
+  return {
+    lineage: !v.isError && v.json?.verified === true && v.json?.handoffs === 2 && v.json?.changes === 1 &&
+      v.json?.issuer_signature_verified === true && v.json?.root_artifact_bytes_verified === true &&
+      v.json?.current_artifact_bytes_verified === true && v.json?.tip_pinned === true &&
+      v.json?.entries?.[0]?.relation === "unchanged" && entry?.relation === "modified" &&
+      entry.before_sha256 === original && entry.after_sha256 === modified && v.json?.tip_sha256 === pin &&
+      original !== modified && ab.entries.length === 1 && root.entries.length === 0,
+    // A verifier checks the signed patch commitment, not the patch bytes or semantic correctness.
+    // Here the owner independently hashes the actual patch bytes and compares the signed commitment.
+    patch_commitment: entry?.patch_sha256 === sha256(patch) && entry?.patch_bytes_verified === false &&
+      entry.patch_sha256 !== sha256(Buffer.concat([patch, Buffer.from("tampered")])) && rejected(wrongPatch),
+    digest_binding: originalEvidence.json?.verified === true && !originalEvidence.isError &&
+      rejected(changedEvidence) && rejected(wrongCurrent) && rejected(wrongOriginal),
+    unauthorized_rejected: throws(() => custody.proposeHandoff(ab, keys, modified, outsider.privateKey, C.publicKey), "Sender is not prior recipient") &&
+      throws(() => custody.acceptHandoff(ab, proposal, keys, modified, outsider.privateKey), "Not the intended recipient key") &&
+      throws(() => custody.acceptHandoff(ab, proposal, keys, original, C.privateKey), "Received artifact bytes do not match proposal") &&
+      rejected(truncated),
+  };
+}
 
 // ---------------------------------------------------------------- main
 export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir, signerConnection, env = process.env, fetchKeys = () => fetchJson(KEYS_URL) } = {}) {
@@ -180,7 +232,9 @@ export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir
     const counters = { reserve_calls: 0, signer_sign_requests: 0, signer_signed: 0 };
     const authorizedIntents = new Set();
     const settlements = []; // {rail, status, tx, replayed}; private to this process
+    let merchantFetchCalls = 0;
     const observedFetch = async (url, init) => {
+      merchantFetchCalls += 1;
       const res = await fetch(url, init);
       const h = init?.headers ?? {};
       if (init?.method === "POST" && (h["PAYMENT-SIGNATURE"] || h["payment-signature"])) {
@@ -245,7 +299,8 @@ export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir
         !disc.isError && r?.payable === true && r?.price_usd === "0.01" && r?.recipient_pin_configured === true ? "pass" : "fail",
         "payable " + r?.payable + ", price " + r?.price_usd + ", pin configured " + r?.recipient_pin_configured);
     }
-    const digests = { direct: sha256(randomBytes(32)), stripe: sha256(randomBytes(32)), third: sha256(randomBytes(32)) };
+    const artifacts = { direct: randomBytes(32), stripe: randomBytes(32), third: randomBytes(32) };
+    const digests = Object.fromEntries(Object.entries(artifacts).map(([rail, bytes]) => [rail, sha256(bytes)]));
     if (digests.direct === digests.stripe) throw new Error("digest_collision");
     const quotes = {};
     for (const rail of ["direct", "stripe"]) {
@@ -365,6 +420,25 @@ export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir
           add("custody.a_b_c", "Offline Agent A -> B -> C custody chain", "fail", "error " + redactString(String(e?.message ?? e), secrets).slice(0, 120));
         }
       } else add("custody.a_b_c", "Offline Agent A -> B -> C custody chain", "skip", "no evidence delivered");
+
+      // 12. Modified handoffs must remain entirely local, even after the paid budget is exhausted.
+      if (root) {
+        const before = { signer: (await signer.call({ op: "status" })).usage, adapter: adapter.sessionUsage(),
+          counters: { ...counters }, paid: settlements.length, fetches: merchantFetchCalls };
+        try {
+          const results = await checkModifiedCustody({ custody: pub.custody, keys, call, evidence: root.evidence, originalBytes: artifacts[root.rail] });
+          add("custody.modified.lineage", "Modified A -> B -> C preserves original signed evidence and verifies original/current digests and pinned tip", results.lineage ? "pass" : "fail");
+          add("custody.modified.patch", "Signed patch commitment matches locally hashed patch bytes; tampering rejected (verifier does not verify patch contents)", results.patch_commitment ? "pass" : "fail");
+          add("custody.modified.digest", "Original evidence cannot certify changed bytes; wrong root and current digests rejected", results.digest_binding ? "pass" : "fail");
+          add("custody.modified.authorization", "Wrong sender, wrong recipient, substituted bytes and truncation rejected", results.unauthorized_rejected ? "pass" : "fail");
+        } catch (e) {
+          add("custody.modified.error", "Modified custody checks completed", "fail", redactString(String(e?.message ?? e), secrets).slice(0, 120));
+        }
+        const after = { signer: (await signer.call({ op: "status" })).usage, adapter: adapter.sessionUsage(),
+          counters: { ...counters }, paid: settlements.length, fetches: merchantFetchCalls };
+        add("custody.modified.free", "Modified custody and verification incur $0.00: no new wallet calls, payment submissions, or merchant requests",
+          JSON.stringify(before) === JSON.stringify(after) ? "pass" : "fail");
+      } else add("custody.modified.lineage", "Modified custody test requires delivered evidence", "fail", "no evidence delivered");
 
       summary.signer_usage = (await signer.call({ op: "status" })).usage;
       summary.adapter_session_usage = adapter.sessionUsage();
