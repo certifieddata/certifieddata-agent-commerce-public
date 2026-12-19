@@ -174,3 +174,87 @@ test("signed payment resource accepts standard x402 ResourceInfo fields and reje
     await assert.rejects(m.commerce.execute(q.intent_id),/unsupported_signed_payment_shape/);assert.equal(paid(m.calls).length,0);
   }
 });
+
+// Optional unused-reservation release and session spend cap (host wallet adapter).
+import { createWalletAdapter } from "../src/wallet-adapter.mjs";
+function releaseRecorder({throws=false}={}){
+  const released=[];
+  return {released,fn:async info=>{released.push(info);if(throws)throw Error("release store down");}};
+}
+function hostAdapter({released,maxSessionMicroUsd,maxSessionAttempts,log=[]}={}){
+  return createWalletAdapter({
+    reserveAuthorizedIntent:async r=>{log.push("reserve:"+r.intent_id);return {approved:true,reserved:true,intent_id:r.intent_id,operation_id:"op-"+r.intent_id};},
+    createPaymentPayload:async required=>{log.push("sign");const a=required.accepts[0],sec=Math.floor(fakeTime/1000);
+      return {x402Version:2,resource:{url:required.resource.url},accepted:a,payload:{signature:fakeSignature,authorization:{from:buyer,to:a.payTo,value:a.amount,validAfter:String(sec-1),validBefore:String(sec+30),nonce:"0x"+"6".repeat(64)}}};},
+    persistOriginalAuthorization:async()=>{log.push("persist");return true;},
+    releaseUnusedReservation:released?.fn,maxSessionMicroUsd,maxSessionAttempts,
+  });
+}
+test("pre-send abort after durable reservation releases the unused reservation exactly once",async()=>{
+  const before=fakeTime;
+  // invalid signed header (amount mutated), unsupported shape, expired after authorization
+  for(const [signer,pattern] of [
+    [q=>authorization(q,p=>{p.payload.authorization.value="20000";return p;}),/signed_authorization_mismatch/],
+    [q=>authorization(q,p=>{p.resource={...p.resource,callback:"https://attacker.invalid"};return p;}),/unsupported_signed_payment_shape/],
+    [q=>{const a=authorization(q);fakeTime+=60_000;return a;},/intent_expired_no_submission/],
+    [q=>({...authorization(q),approved:false}),/wallet_denied_or_not_durably_reserved/],
+  ]){
+    const rec=releaseRecorder(),m=mock({signer,config:{releaseUnusedReservation:rec.fn}}),q=await m.commerce.prepare(baseInput);
+    try{await assert.rejects(m.commerce.execute(q.intent_id),pattern);}finally{fakeTime=before;}
+    assert.equal(paid(m.calls).length,0);
+    assert.equal(rec.released.length,1);assert.equal(rec.released[0].intent_id,q.intent_id);assert.equal(rec.released[0].submitted,false);
+    assert.match(rec.released[0].reason,/^[a-z][a-z_]{2,80}$/);
+    assert.equal(JSON.stringify(rec.released).includes(fakeSignature),false);
+  }
+});
+test("wallet denial without persisted authorization does not release anything",async()=>{
+  for(const signer of [q=>({...authorization(q),approved:false,persisted:false}),q=>({approved:false}),async()=>{throw Error("signer secret");}]){
+    const rec=releaseRecorder(),m=mock({signer,config:{releaseUnusedReservation:rec.fn}}),q=await m.commerce.prepare(baseInput);
+    await assert.rejects(m.commerce.execute(q.intent_id));assert.equal(paid(m.calls).length,0);
+    assert.equal(rec.released.length,typeof signer==="function" && signer.constructor.name==="AsyncFunction"?1:0);
+  }
+});
+test("release is never invoked once the payment request was sent, including ambiguous or failed delivery",async()=>{
+  for(const options of [{},{throwPaid:true},{deliveryStatus:503},{deliveryStatus:402},{deliveryMutate:r=>({...r,evidence:{...r.evidence,signature:"invalid"}})}]){
+    const rec=releaseRecorder(),m=mock({...options,config:{releaseUnusedReservation:rec.fn}}),q=await m.commerce.prepare(baseInput);
+    await m.commerce.execute(q.intent_id);
+    assert.equal(paid(m.calls).length,1);assert.equal(rec.released.length,0);
+  }
+});
+test("a throwing release callback never masks the original fail-closed error",async()=>{
+  const rec=releaseRecorder({throws:true});
+  const m=mock({signer:q=>authorization(q,p=>{p.payload.authorization.value="20000";return p;}),config:{releaseUnusedReservation:rec.fn}});
+  const q=await m.commerce.prepare(baseInput);
+  await assert.rejects(m.commerce.execute(q.intent_id),/^Error: signed_authorization_mismatch$/);
+  assert.equal(rec.released.length,1);assert.equal(paid(m.calls).length,0);
+  assert.throws(()=>createCommerce({pins,keys,releaseUnusedReservation:true}),/invalid_release_unused_reservation_callback/);
+});
+test("createWalletAdapter session cap via authorizeAndSign blocks fresh intents without signing or paying",async()=>{
+  const rec=releaseRecorder(),log=[];
+  const adapter=hostAdapter({released:rec,maxSessionMicroUsd:10_000,log});
+  const m=mock({config:{authorizeAndSign:adapter}});
+  const q1=await m.commerce.prepare(baseInput);
+  assert.equal((await m.commerce.execute(q1.intent_id)).status,"verified_delivery");
+  const q2=await m.commerce.prepare({...baseInput,rail:"stripe"});
+  await assert.rejects(m.commerce.execute(q2.intent_id),/wallet_denied_or_not_durably_reserved/);
+  assert.equal(paid(m.calls).length,1);
+  assert.equal(log.filter(x=>x==="sign").length,1);
+  assert.deepEqual(rec.released.map(r=>[r.intent_id,r.reason]),[[q2.intent_id,"session_spend_cap_reached"]]);
+  assert.equal(adapter.sessionUsage().spent_micro_usd,10_000);
+});
+test("createWalletAdapter release is picked up automatically and restores the session budget after a pre-send abort",async()=>{
+  const rec=releaseRecorder(),log=[];
+  const adapter=hostAdapter({released:rec,maxSessionAttempts:1,log});
+  let corrupt=true;
+  const signer=async q=>{const a=await adapter(q);if(corrupt&&a.approved){corrupt=false;const p=JSON.parse(Buffer.from(a.payment_signature,"base64"));p.payload.authorization.value="20000";return {...a,payment_signature:header(p)};}return a;};
+  signer.releaseUnusedReservation=info=>adapter.releaseUnusedReservation(info);
+  const m=mock({config:{authorizeAndSign:signer}});
+  const q1=await m.commerce.prepare(baseInput);
+  await assert.rejects(m.commerce.execute(q1.intent_id),/signed_authorization_mismatch/);
+  assert.equal(paid(m.calls).length,0);
+  assert.deepEqual(rec.released.map(r=>[r.intent_id,r.reason]),[[q1.intent_id,"signed_authorization_mismatch"]]);
+  assert.equal(adapter.sessionUsage().attempts,0);
+  const q2=await m.commerce.prepare(baseInput);
+  assert.equal((await m.commerce.execute(q2.intent_id)).status,"verified_delivery");
+  assert.equal(rec.released.length,1);assert.equal(paid(m.calls).length,1);
+});
