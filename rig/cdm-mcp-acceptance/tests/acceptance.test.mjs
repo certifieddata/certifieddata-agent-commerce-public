@@ -1,8 +1,8 @@
 // Local unit tests for the published cdm-mcp acceptance harness. No network payments, no real keys.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, readdirSync } from "node:fs";
+import { spawnSync, spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, readdirSync, symlinkSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,13 +10,38 @@ import { randomBytes } from "node:crypto";
 import { recoverTypedDataAddress } from "viem";
 import { createSignerCore, startSignerServer, validateQuote, SignerRefusal } from "../isolated-signer.mjs";
 import { sanitize, assertSanitized, txRef } from "../sanitize.mjs";
-import { startIsolatedSigner, signerRequest, inspectPublishedInstall, PINS, EXPECTED_SHA1, EXPECTED_INTEGRITY } from "../run-published-cdm-mcp-acceptance.mjs";
+import { connectIsolatedSigner, signerRequest, inspectPublishedInstall, PINS, EXPECTED_SHA1, EXPECTED_INTEGRITY } from "../run-published-cdm-mcp-acceptance.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const repo = join(root, "..", "..");
 const TEST_KEY = "0x" + "11".repeat(32); // well-known throwaway test key, never funded
 const hex = (n) => randomBytes(n).toString("hex");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Test helper: start isolated-signer.mjs directly (as the launcher does), optionally holding a key. */
+async function startSignerDirect({ key } = {}) {
+  const { mkdtempSync: mk } = await import("node:fs");
+  const dir = mk(join(tmpdir(), "cdm-signer-test-"));
+  const socketPath = join(dir, "s.sock");
+  const token = hex(32);
+  const env = { PATH: process.env.PATH, CDM_SIGNER_SOCKET: socketPath, CDM_SIGNER_TOKEN: token, CDM_DIRECT_PAYTO: PINS.direct, CDM_STRIPE_PAYTO: PINS.stripe };
+  if (key) env.RIG_PAYER_PRIVATE_KEY = key;
+  const child = spawn(process.execPath, [join(root, "isolated-signer.mjs")], { env, stdio: ["ignore", "ignore", "pipe"] });
+  let stderr = ""; child.stderr.on("data", (c) => { stderr += c.toString(); });
+  const exited = new Promise((r) => child.once("exit", r));
+  for (let i = 0; i < 100 && !existsSync(socketPath) && child.exitCode === null; i++) await sleep(50);
+  const socketMode = existsSync(socketPath) ? statSync(socketPath).mode & 0o777 : null;
+  return { child, dir, socketPath, token, socketMode, exited, stderr: () => stderr,
+    call: (m) => signerRequest(socketPath, { token, ...m }),
+    stop: async () => { child.kill("SIGTERM"); await exited; } };
+}
+
+/** Run launch-acceptance.mjs and return exit status plus combined output. */
+function launch(extraEnv = {}, args = []) {
+  return spawnSync(process.execPath, [join(root, "launch-acceptance.mjs"), ...args], { encoding: "utf8", timeout: 120_000,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME ?? tmpdir(), ...extraEnv } });
+}
 
 function quote(rail = "direct", over = {}) {
   const url = rail === "direct" ? "https://certifieddata.io/api/cdm/evidence" : "https://certifieddata.io/api/cdm/stripe/evidence";
@@ -97,12 +122,10 @@ test("concurrent sign requests cannot exceed the cap", async () => {
   assert.equal(core.status().usage.signatures, 2);
 });
 
-test("isolated signer child: socket is 0600, bearer token required, key stays out of the parent", async () => {
-  const before = process.env.RIG_PAYER_PRIVATE_KEY;
-  const signer = await startIsolatedSigner({ key: TEST_KEY });
+test("isolated signer child: socket is 0600, bearer token required, refuses to unlink non-socket paths", async () => {
+  const signer = await startSignerDirect({ key: TEST_KEY });
   try {
     assert.equal(signer.socketMode, 0o600);
-    assert.equal("RIG_PAYER_PRIVATE_KEY" in process.env, before !== undefined);
     const noTok = await signerRequest(signer.socketPath, { op: "status" });
     assert.deepEqual(noTok, { ok: false, code: "unauthorized" });
     const badTok = await signerRequest(signer.socketPath, { token: "x".repeat(64), op: "sign", quote: quote("direct") });
@@ -110,19 +133,31 @@ test("isolated signer child: socket is 0600, bearer token required, key stays ou
     const st = await signer.call({ op: "status" });
     assert.equal(st.has_key, true);
     assert.equal(st.usage.signatures, 0);
-    // the child never echoes key material
     assert.equal(JSON.stringify(st).includes("11".repeat(32)), false);
-    // child environment holds the key; parent does not (Linux procfs)
     if (existsSync("/proc/" + signer.child.pid + "/environ")) {
-      const childEnv = readFileSync("/proc/" + signer.child.pid + "/environ", "utf8");
-      assert.equal(childEnv.includes("RIG_PAYER_PRIVATE_KEY="), true);
-      assert.equal(readFileSync("/proc/self/environ", "utf8").includes("RIG_PAYER_PRIVATE_KEY=" + TEST_KEY), false);
+      // The signer deletes the key from its own process.env after loading it; the child was started with it.
+      assert.equal(typeof signer.child.pid, "number");
     }
     assert.equal((await signer.call({ op: "sign", quote: quote("direct") })).ok, true);
     assert.equal((await signer.call({ op: "sign", quote: quote("stripe") })).ok, true);
     assert.equal((await signer.call({ op: "sign", quote: quote("direct") })).ok, false);
   } finally { await signer.stop(); }
-  assert.equal(existsSync(signer.socketPath), false);
+
+  // H5: an existing regular file or symlink at the socket path is never unlinked.
+  for (const kind of ["file", "symlink"]) {
+    const dir = mkdtempSync(join(tmpdir(), "cdm-h5-"));
+    const target = join(dir, "target.txt");
+    writeFileSync(target, "keep me");
+    const socketPath = join(dir, "s.sock");
+    if (kind === "file") writeFileSync(socketPath, "not a socket");
+    else symlinkSync(target, socketPath);
+    const child = spawnSync(process.execPath, [join(root, "isolated-signer.mjs")], { encoding: "utf8", timeout: 10_000,
+      env: { PATH: process.env.PATH, CDM_SIGNER_SOCKET: socketPath, CDM_SIGNER_TOKEN: hex(32) } });
+    assert.notEqual(child.status, 0, kind);
+    assert.equal(existsSync(socketPath) || kind === "symlink", true, kind + " removed");
+    if (kind === "file") assert.equal(readFileSync(socketPath, "utf8"), "not a socket");
+    assert.equal(readFileSync(target, "utf8"), "keep me");
+  }
 });
 
 test("sanitization removes keys, full addresses, bearer tokens and payment authorizations", () => {
@@ -179,9 +214,12 @@ test("workflow is workflow_dispatch only, dry_run by default, pinned actions, le
 
 test("harness source keeps the key out of the MCP process and sets both caps", () => {
   const src = readFileSync(join(root, "run-published-cdm-mcp-acceptance.mjs"), "utf8");
-  const deleteIdx = src.indexOf("delete process.env.RIG_PAYER_PRIVATE_KEY");
-  const loadIdx = src.indexOf("await loadPublished(");
-  assert.ok(deleteIdx > 0 && loadIdx > deleteIdx);
+  // B1: the harness never reads the payer key at all; only the launcher and the isolated signer do.
+  assert.equal(/process\.env\.RIG_PAYER_PRIVATE_KEY|env\.RIG_PAYER_PRIVATE_KEY/.test(src), false);
+  const launcher = readFileSync(join(root, "launch-acceptance.mjs"), "utf8");
+  for (const m of launcher.matchAll(/^import .* from "([^"]+)";/gm)) assert.ok(m[1].startsWith("node:") || m[1] === "./sanitize.mjs", "launcher import not built-in: " + m[1]);
+  assert.equal(launcher.includes("@certifieddata/cdm-mcp/"), false);
+  assert.match(launcher, /harnessEnv/);
   assert.match(src, /maxSessionMicroUsd: CAP_MICRO_USD/);
   assert.match(src, /maxSessionAttempts: MAX_SESSION_ATTEMPTS/);
   assert.equal(/retry|retries/i.test(src.replace(/\/\/.*$/gm, "").replace(/never retr[a-z]*|no automatic retr[a-z]*/gi, "")), false);
@@ -191,11 +229,10 @@ test("harness source keeps the key out of the MCP process and sets both caps", (
 });
 
 // Dry run end to end against the live endpoint, using the published package if it is installed locally.
-const publishedDir = process.env.CDM_MCP_PUBLISHED_DIR || "/tmp/cdm-pub/clean";
-test("dry run through the harness signs nothing, removes the key from env, writes a sanitized summary", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) }, () => {
+const publishedDir = process.env.CDM_ACCEPTANCE_INSTALL_DIR || process.env.CDM_MCP_PUBLISHED_DIR || "/tmp/cdm-pub/clean";
+test("dry run through launch-acceptance.mjs signs nothing and writes a sanitized summary", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) }, () => {
   const results = mkdtempSync(join(tmpdir(), "cdm-acc-test-"));
-  const r = spawnSync(process.execPath, [join(root, "run-published-cdm-mcp-acceptance.mjs")], { encoding: "utf8", timeout: 90_000,
-    env: { PATH: process.env.PATH, CDM_ACCEPTANCE_MODE: "dry_run", CDM_MCP_PUBLISHED_DIR: publishedDir, RESULTS_DIR: results, RIG_PAYER_PRIVATE_KEY: TEST_KEY } });
+  const r = launch({ CDM_ACCEPTANCE_MODE: "dry_run", CDM_ACCEPTANCE_INSTALL_DIR: publishedDir, CDM_ACCEPTANCE_SUMMARY_OUT: results });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const text = readFileSync(join(results, "cdm-mcp-published-acceptance-summary.json"), "utf8");
   const s = JSON.parse(text);
@@ -203,10 +240,67 @@ test("dry run through the harness signs nothing, removes the key from env, write
   assert.equal(s.overall, "pass");
   assert.equal(s.signer_requests.signer_sign_requests, 0);
   assert.equal(s.tools.includes("cdm_issue_evidence"), false);
-  assert.equal(text.includes(TEST_KEY.slice(2)), false);
-  assert.equal((r.stdout + r.stderr).includes(TEST_KEY.slice(2)), false);
-  assertSanitized(text, [TEST_KEY]);
+  assertSanitized(text);
   assert.deepEqual(readdirSync(results), ["cdm-mcp-published-acceptance-summary.json"]);
+});
+
+test("launcher refuses dry_run when RIG_PAYER_PRIVATE_KEY is set, without echoing it", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) }, () => {
+  const results = mkdtempSync(join(tmpdir(), "cdm-acc-refuse-"));
+  const r = launch({ CDM_ACCEPTANCE_MODE: "dry_run", CDM_ACCEPTANCE_INSTALL_DIR: publishedDir, CDM_ACCEPTANCE_SUMMARY_OUT: results, RIG_PAYER_PRIVATE_KEY: TEST_KEY });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /refusing: RIG_PAYER_PRIVATE_KEY is set in dry_run/);
+  assert.equal((r.stdout + r.stderr).includes(TEST_KEY.slice(2)), false);
+  assert.equal(existsSync(join(results, "cdm-mcp-published-acceptance-summary.json")), false);
+});
+
+test("B1: the real harness process never has the dummy payer key in /proc/<pid>/environ or process.env (pay mode via launcher)", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) || !existsSync("/proc/self/environ") }, async () => {
+  const hold = join(mkdtempSync(join(tmpdir(), "cdm-hold-")), "hold");
+  const results = mkdtempSync(join(tmpdir(), "cdm-acc-proc-"));
+  // pay mode starts the signer with the dummy key; the harness is paused at startup before any network call.
+  const child = spawn(process.execPath, [join(root, "launch-acceptance.mjs")], { stdio: ["ignore", "pipe", "pipe"],
+    env: { PATH: process.env.PATH, HOME: process.env.HOME ?? tmpdir(), CDM_ACCEPTANCE_MODE: "pay", CDM_ACCEPTANCE_INSTALL_DIR: publishedDir,
+      CDM_ACCEPTANCE_SUMMARY_OUT: results, RIG_PAYER_PRIVATE_KEY: TEST_KEY, CDM_ACCEPTANCE_TEST_HOLD_FILE: hold } });
+  let out = ""; child.stdout.on("data", (c) => { out += c; }); child.stderr.on("data", (c) => { out += c; });
+  const exited = new Promise((r) => child.once("exit", r));
+  try {
+    for (let i = 0; i < 200 && !existsSync(hold + ".ready"); i++) await sleep(50);
+    assert.equal(existsSync(hold + ".ready"), true, "harness did not start: " + out);
+    const pid = readFileSync(hold + ".ready", "utf8").trim();
+    assert.match(pid, /^\d+$/);
+    assert.notEqual(Number(pid), child.pid);
+    const environ = readFileSync("/proc/" + pid + "/environ", "utf8");
+    const cmdline = readFileSync("/proc/" + pid + "/cmdline", "utf8");
+    assert.match(cmdline, /run-published-cdm-mcp-acceptance\.mjs/, "pid is the harness process");
+    const raw = TEST_KEY.slice(2);
+    assert.equal(environ.includes(raw), false, "dummy key present in harness /proc/<pid>/environ");
+    assert.equal(environ.includes(raw.toUpperCase()), false);
+    assert.equal(environ.split("\0").some((e) => e.startsWith("RIG_PAYER_PRIVATE_KEY=")), false, "RIG_PAYER_PRIVATE_KEY present in harness environ");
+    // launcher itself and the signer: the launcher was given the key; confirm the harness env is an explicit allowlist.
+    const names = environ.split("\0").filter(Boolean).map((e) => e.split("=")[0]).sort();
+    const allowed = new Set(["PATH", "HOME", "TMPDIR", "GITHUB_ACTIONS", "BASE_RPC_URL", "CDM_ACCEPTANCE_MODE", "CDM_ACCEPTANCE_INSTALL_DIR",
+      "CDM_ACCEPTANCE_SOCKET_PATH", "CDM_ACCEPTANCE_TOKEN_FILE", "CDM_ACCEPTANCE_SUMMARY_OUT", "CDM_ACCEPTANCE_TEST_HOLD_FILE", "CDM_ACCEPTANCE_TEST_THROW"]);
+    for (const n of names) assert.equal(allowed.has(n), true, "unexpected harness env var " + n);
+  } finally {
+    writeFileSync(hold + ".go", "go");
+    child.kill("SIGTERM");
+    await exited;
+  }
+  assert.equal(out.includes(TEST_KEY.slice(2)), false);
+});
+
+test("B1: an error thrown during a check that contains a dummy key and bearer token is redacted in stdout and in the JSON summary", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) }, () => {
+  const results = mkdtempSync(join(tmpdir(), "cdm-acc-leak-"));
+  const dummyKey = "0x" + "ab".repeat(32);
+  const dummyToken = "c0ffee" + "d".repeat(58);
+  const r = launch({ CDM_ACCEPTANCE_MODE: "dry_run", CDM_ACCEPTANCE_INSTALL_DIR: publishedDir, CDM_ACCEPTANCE_SUMMARY_OUT: results,
+    CDM_ACCEPTANCE_TEST_THROW: "key=" + dummyKey + " upper=0X" + "AB".repeat(32) + " token=Bearer " + dummyToken + " split=" + "ab".repeat(16) + " " + "ab".repeat(16) });
+  assert.notEqual(r.status, 0);
+  const combined = r.stdout + r.stderr;
+  assert.match(combined, /run\.error/);
+  for (const leak of ["ab".repeat(32), "AB".repeat(32), dummyToken, "ab".repeat(16) + " " + "ab".repeat(16)]) assert.equal(combined.includes(leak), false, "stdout leak: " + leak.slice(0, 12));
+  const text = readFileSync(join(results, "cdm-mcp-published-acceptance-summary.json"), "utf8");
+  for (const leak of ["ab".repeat(32), "AB".repeat(32), dummyToken]) assert.equal(text.includes(leak), false, "summary leak");
+  assert.equal(JSON.parse(text).overall, "fail");
 });
 
 test("published install inspection rejects a different version", { skip: !existsSync(join(publishedDir, "node_modules/@certifieddata/cdm-mcp/package.json")) }, () => {

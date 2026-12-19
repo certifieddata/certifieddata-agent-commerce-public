@@ -84,7 +84,7 @@ jobs:
 
       - name: Harness unit tests (no secrets)
         env:
-          CDM_MCP_PUBLISHED_DIR: ${{ runner.temp }}/cdm-mcp-published
+          CDM_ACCEPTANCE_INSTALL_DIR: ${{ runner.temp }}/cdm-mcp-published
         working-directory: rig/cdm-mcp-acceptance
         run: npm test
 
@@ -92,11 +92,11 @@ jobs:
         working-directory: rig/cdm-mcp-acceptance
         env:
           CDM_ACCEPTANCE_MODE: ${{ inputs.mode || 'dry_run' }}
-          CDM_MCP_PUBLISHED_DIR: ${{ runner.temp }}/cdm-mcp-published
-          RESULTS_DIR: ${{ runner.temp }}/cdm-mcp-published-acceptance
+          CDM_ACCEPTANCE_INSTALL_DIR: ${{ runner.temp }}/cdm-mcp-published
+          CDM_ACCEPTANCE_SUMMARY_OUT: ${{ runner.temp }}/cdm-mcp-published-acceptance
           # The payer key is provided only in pay mode, only from the agent-acceptance-rig environment.
           RIG_PAYER_PRIVATE_KEY: ${{ inputs.mode == 'pay' && secrets.RIG_PAYER_PRIVATE_KEY || '' }}
-        run: node run-published-cdm-mcp-acceptance.mjs
+        run: node launch-acceptance.mjs
 
       - name: Upload sanitized summary
         if: always()

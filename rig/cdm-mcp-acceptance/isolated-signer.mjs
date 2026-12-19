@@ -18,7 +18,7 @@
 //     payTo equal to the pinned recipient of the rail, canonical resource URL
 //   - no retries: a refused or failed request is never re-signed
 import { createServer } from "node:net";
-import { chmodSync, existsSync, mkdirSync, unlinkSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, unlinkSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -125,7 +125,13 @@ export function startSignerServer({ socketPath, token, core }) {
   if (typeof token !== "string" || token.length < 32) throw new Error("signer_token_required");
   mkdirSync(dirname(socketPath), { recursive: true, mode: 0o700 });
   chmodSync(dirname(socketPath), 0o700);
-  if (existsSync(socketPath)) unlinkSync(socketPath);
+  // Only remove a stale socket. Never unlink a regular file or follow/remove a symlink at this path.
+  let existing = null;
+  try { existing = lstatSync(socketPath); } catch (e) { if (e.code !== "ENOENT") throw e; }
+  if (existing) {
+    if (!existing.isSocket()) throw new Error("signer_socket_path_not_a_socket");
+    unlinkSync(socketPath);
+  }
   const server = createServer((sock) => {
     let buf = "";
     sock.setTimeout(30_000, () => sock.destroy());

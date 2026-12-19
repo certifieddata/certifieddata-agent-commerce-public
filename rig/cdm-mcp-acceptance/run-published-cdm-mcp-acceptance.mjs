@@ -4,23 +4,21 @@
 //   CDM_ACCEPTANCE_MODE=dry_run (default)  discovery, quotes, verification wiring; never signs or pays
 //   CDM_ACCEPTANCE_MODE=pay               1 x $0.01 direct x402 + 1 x $0.01 Stripe stablecoin, $0.02 cap
 //
-// Environment:
-//   CDM_MCP_PUBLISHED_DIR   clean install dir (outside the repo) holding node_modules/@certifieddata/cdm-mcp
-//   RESULTS_DIR             where the sanitized summary JSON is written
-//   RIG_PAYER_PRIVATE_KEY   only in pay mode; handed to the isolated signer child, then deleted here
-//
-// Key isolation: the parent never imports the published package while the key is in its environment.
-// It spawns isolated-signer.mjs on a 0600 Unix socket with a random per-run bearer token, passes the
-// key only in that child's environment, deletes the key from its own environment, and only then loads
-// @certifieddata/cdm-mcp. The host wallet adapter (authorizeAndSign) reaches the signer over the socket.
-import { spawn } from "node:child_process";
+// Started ONLY by launch-acceptance.mjs, which gives this process an explicit clean environment that never
+// contains RIG_PAYER_PRIVATE_KEY (deleting it from process.env would not scrub /proc/self/environ on Linux).
+// The launcher owns the isolated signer; this process only receives:
+//   CDM_ACCEPTANCE_MODE          dry_run (default) | pay
+//   CDM_ACCEPTANCE_INSTALL_DIR   clean install dir (outside the repo) holding node_modules/@certifieddata/cdm-mcp
+//   CDM_ACCEPTANCE_SOCKET_PATH   0600 Unix socket of the isolated signer started by the launcher
+//   CDM_ACCEPTANCE_TOKEN_FILE    0600 file holding the random per-run signer bearer token
+//   CDM_ACCEPTANCE_SUMMARY_OUT   directory for the sanitized summary JSON
+// The host wallet adapter (authorizeAndSign) reaches the signer over the socket; the key never enters here.
 import { createHash, randomBytes, generateKeyPairSync } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { sanitize, assertSanitized, txRef, addressSuffix } from "./sanitize.mjs";
+import { sanitize, assertSanitized, redactString, txRef, addressSuffix } from "./sanitize.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const PACKAGE = "@certifieddata/cdm-mcp";
@@ -54,24 +52,22 @@ export function signerRequest(socketPath, message, timeoutMs = 30_000) {
   });
 }
 
-export async function startIsolatedSigner({ key, pins = PINS } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "cdm-signer-"));
-  const socketPath = join(dir, "s.sock");
-  const token = randomBytes(32).toString("hex");
-  const childEnv = { PATH: process.env.PATH, CDM_SIGNER_SOCKET: socketPath, CDM_SIGNER_TOKEN: token,
-    CDM_DIRECT_PAYTO: pins.direct, CDM_STRIPE_PAYTO: pins.stripe };
-  if (key) childEnv.RIG_PAYER_PRIVATE_KEY = key;
-  const child = spawn(process.execPath, [join(here, "isolated-signer.mjs")], { env: childEnv, stdio: ["ignore", "ignore", "pipe"] });
-  child.stderr.on("data", () => {});
-  const exited = new Promise((r) => child.once("exit", r));
-  for (let i = 0; i < 100 && !existsSync(socketPath); i++) {
-    if (child.exitCode !== null) break;
-    await sleep(50);
-  }
-  if (!existsSync(socketPath)) { child.kill("SIGTERM"); rmSync(dir, { recursive: true, force: true }); throw new Error("isolated_signer_failed_to_start"); }
-  const socketMode = statSync(socketPath).mode & 0o777;
-  const stop = async () => { child.kill("SIGTERM"); await exited; rmSync(dir, { recursive: true, force: true }); };
-  return { child, socketPath, token, socketMode, stop, call: (msg) => signerRequest(socketPath, { token, ...msg }) };
+/** Attach to the isolated signer that launch-acceptance.mjs started. Never spawns a signer or touches a key. */
+export function connectIsolatedSigner({ socketPath, tokenFile }) {
+  if (!socketPath || !tokenFile) throw new Error("launcher_signer_connection_required");
+  const st = statSync(socketPath);
+  if (!st.isSocket()) throw new Error("signer_socket_invalid");
+  const token = readFileSync(tokenFile, "utf8").trim();
+  if (!/^[0-9a-f]{64}$/.test(token)) throw new Error("signer_token_invalid");
+  return { socketPath, token, socketMode: st.mode & 0o777, call: (msg) => signerRequest(socketPath, { token, ...msg }) };
+}
+
+/** Inspect this process's own initial environment as the kernel recorded it (/proc/self/environ on Linux). */
+export function inspectOwnEnviron() {
+  const inProcessEnv = "RIG_PAYER_PRIVATE_KEY" in process.env;
+  let procfs = null;
+  try { procfs = readFileSync("/proc/self/environ", "utf8").split("\0").some((e) => e.startsWith("RIG_PAYER_PRIVATE_KEY=")); } catch { procfs = null; }
+  return { pid: process.pid, key_in_process_env: inProcessEnv, key_in_procfs_environ: procfs };
 }
 
 // ---------------------------------------------------------------- published package
@@ -128,26 +124,29 @@ const usdcTransfers = (receipt) => (receipt?.logs ?? [])
   .map((l) => ({ from: "0x" + l.topics[1].slice(-40), to: "0x" + l.topics[2].slice(-40), value: BigInt(l.data) }));
 
 // ---------------------------------------------------------------- main
-export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir, env = process.env, fetchKeys = () => fetchJson(KEYS_URL) } = {}) {
+export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir, signerConnection, env = process.env, fetchKeys = () => fetchJson(KEYS_URL) } = {}) {
   const checks = [];
   const secrets = [];
+  // Every console line goes through redactString, so error details can never leak a secret to stdout/job logs.
   const add = (id, name, status, detail = "") => {
-    checks.push({ id, name, status, detail });
-    console.log((status === "pass" ? "PASS " : status === "fail" ? "FAIL " : "SKIP ") + id + " - " + name + (detail ? "  [" + detail + "]" : ""));
+    const safeName = redactString(String(name), secrets), safeDetail = redactString(String(detail ?? ""), secrets);
+    checks.push({ id, name: safeName, status, detail: safeDetail });
+    console.log(redactString((status === "pass" ? "PASS " : status === "fail" ? "FAIL " : "SKIP ") + id + " - " + safeName + (safeDetail ? "  [" + safeDetail + "]" : ""), secrets));
   };
   const purchases = [];
   const summary = { schema: "cdm-mcp-published-acceptance.v1", package: PACKAGE + "@" + VERSION, mode, started_at: new Date().toISOString(),
     framing: "Internal self-test by CertifiedData against its own live endpoint with its own test wallet. Not independent adoption and not Transaction Zero." };
 
-  // 1. Take the key out of this process before anything from the published package is loaded.
-  let key = (env.RIG_PAYER_PRIVATE_KEY || "").trim() || null;
-  delete env.RIG_PAYER_PRIVATE_KEY;
-  delete process.env.RIG_PAYER_PRIVATE_KEY;
-  if (key) secrets.push(key, key.replace(/^0x/, ""));
+  // 1. This process must never have had the payer key in its environment (checked against process.env and
+  //    the kernel's record in /proc/self/environ). If it did, refuse before doing anything else.
+  const own = inspectOwnEnviron();
+  const keyEverPresent = own.key_in_process_env || own.key_in_procfs_environ === true;
 
   let signer = null;
   try {
     if (!["dry_run", "pay"].includes(mode)) throw new Error("invalid_mode");
+    if (keyEverPresent) { add("isolation.harness_env", "Payer key never present in the harness/MCP process environment", "fail", "RIG_PAYER_PRIVATE_KEY found in this process"); throw new Error("payer_key_in_harness_environment"); }
+    if (env.CDM_ACCEPTANCE_TEST_THROW) throw new Error("test_error " + env.CDM_ACCEPTANCE_TEST_THROW);
 
     // 2. Published package identity (the workflow verified tarball SHA-1/SHA-512 before any secret existed).
     const info = inspectPublishedInstall(publishedDir);
@@ -160,19 +159,19 @@ export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir
     add("package.tarball", "Tarball SHA-1 and SHA-512 match the published 0.1.0",
       tarballOk === true ? "pass" : tarballOk === false ? "fail" : "skip",
       tarballOk === true ? "verified in the workflow before secrets" : tarballOk === false ? "recorded tarball hashes differ" : "no workflow tarball record (local run)");
-    add("isolation.parent_env", "Payer key removed from the harness/MCP process environment", "RIG_PAYER_PRIVATE_KEY" in process.env ? "fail" : "pass");
+    add("isolation.harness_env", "Payer key never present in the harness/MCP process environment (process.env and /proc/self/environ)", "pass",
+      "process.env clean, /proc/self/environ " + (own.key_in_procfs_environ === null ? "unavailable" : "clean"));
 
-    // 3. Isolated signer child: the key goes only into the child's environment.
-    if (mode === "pay" && !key) add("signer.key", "Payer key available to the isolated signer (pay mode)", "fail", "RIG_PAYER_PRIVATE_KEY not configured");
-    signer = await startIsolatedSigner({ key: mode === "pay" ? key : null });
-    key = null;
+    // 3. Attach to the isolated signer started by the launcher (the only process that holds the key).
+    signer = connectIsolatedSigner(signerConnection ?? { socketPath: env.CDM_ACCEPTANCE_SOCKET_PATH, tokenFile: env.CDM_ACCEPTANCE_TOKEN_FILE });
+    secrets.push(signer.token);
     add("isolation.socket_mode", "Signer Unix socket is mode 0600", signer.socketMode === 0o600 ? "pass" : "fail", "mode " + signer.socketMode.toString(8));
     const bad = await signerRequest(signer.socketPath, { token: "wrong" + "0".repeat(32), op: "status" });
     add("isolation.token", "Signer rejects requests without the per-run bearer token", bad?.ok === false && bad.code === "unauthorized" ? "pass" : "fail");
     const st = await signer.call({ op: "status" });
     const payer = st?.payer_address ?? null;
-    if (mode === "pay" && key === null) add("signer.key", "Isolated signer holds the payer key; harness does not",
-      st?.has_key === true && !("RIG_PAYER_PRIVATE_KEY" in process.env) ? "pass" : (checks.some((c) => c.id === "signer.key") ? "skip" : "fail"),
+    if (mode === "pay") add("signer.key", "Isolated signer holds the payer key; harness never had it",
+      st?.has_key === true && !keyEverPresent ? "pass" : "fail",
       payer ? "payer ..." + payer.slice(-4) : "no payer");
 
     // 4. Load the published package only now.
@@ -376,8 +375,7 @@ export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir
   } catch (e) {
     add("run.error", "Acceptance run completed without unexpected errors", "fail", "error " + String(e?.message ?? e).slice(0, 160));
   } finally {
-    key = null;
-    if (signer) await signer.stop().catch(() => {});
+    // The launcher owns and stops the signer.
   }
 
   summary.purchases = purchases.map((p) => ({ rail: p.rail, status: p.status, evidence_delivered: !!p.evidence,
@@ -392,14 +390,27 @@ export async function runAcceptance({ mode = "dry_run", publishedDir, resultsDir
   mkdirSync(resultsDir, { recursive: true });
   const out = join(resultsDir, "cdm-mcp-published-acceptance-summary.json");
   writeFileSync(out, text, { mode: 0o644 });
-  console.log("Sanitized summary written. Overall: " + clean.overall);
+  console.log(redactString("Sanitized summary written. Overall: " + clean.overall, secrets));
   return { summary: clean, path: out };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 if (isMain) {
-  if (!process.env.CDM_MCP_PUBLISHED_DIR) { console.error("CDM_MCP_PUBLISHED_DIR is required"); process.exit(2); }
-  const { summary } = await runAcceptance({ mode: process.env.CDM_ACCEPTANCE_MODE || "dry_run",
-    publishedDir: resolve(process.env.CDM_MCP_PUBLISHED_DIR), resultsDir: resolve(process.env.RESULTS_DIR || join(tmpdir(), "cdm-mcp-published-acceptance")) });
-  process.exit(summary.overall === "pass" ? 0 : 1);
+  try {
+    if (!process.env.CDM_ACCEPTANCE_INSTALL_DIR) { console.error("CDM_ACCEPTANCE_INSTALL_DIR is required; start this harness through launch-acceptance.mjs"); process.exit(2); }
+    if (!process.env.CDM_ACCEPTANCE_SOCKET_PATH || !process.env.CDM_ACCEPTANCE_TOKEN_FILE) { console.error("signer connection missing; start this harness through launch-acceptance.mjs"); process.exit(2); }
+    // Test-only: announce readiness and wait, so a unit test can inspect this exact process via /proc/<pid>/environ.
+    if (process.env.CDM_ACCEPTANCE_TEST_HOLD_FILE) {
+      const hold = process.env.CDM_ACCEPTANCE_TEST_HOLD_FILE;
+      writeFileSync(hold + ".ready", String(process.pid));
+      for (let i = 0; i < 600 && !existsSync(hold + ".go"); i++) await new Promise((r) => setTimeout(r, 50));
+    }
+    const { summary } = await runAcceptance({ mode: process.env.CDM_ACCEPTANCE_MODE || "dry_run",
+      publishedDir: resolve(process.env.CDM_ACCEPTANCE_INSTALL_DIR),
+      resultsDir: resolve(process.env.CDM_ACCEPTANCE_SUMMARY_OUT || "cdm-mcp-published-acceptance") });
+    process.exit(summary.overall === "pass" ? 0 : 1);
+  } catch (e) {
+    console.error(redactString("[harness] failed: " + String(e?.message ?? e), []));
+    process.exit(1);
+  }
 }

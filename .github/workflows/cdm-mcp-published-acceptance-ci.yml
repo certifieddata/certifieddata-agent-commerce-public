@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: cdm-mcp-published-acceptance-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -46,13 +50,13 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund ./pkg.tgz
       - name: Harness unit tests
         env:
-          CDM_MCP_PUBLISHED_DIR: ${{ runner.temp }}/cdm-mcp-published
+          CDM_ACCEPTANCE_INSTALL_DIR: ${{ runner.temp }}/cdm-mcp-published
         working-directory: rig/cdm-mcp-acceptance
         run: npm test
       - name: Dry run against the live endpoint (no secrets, nothing signed or paid)
         working-directory: rig/cdm-mcp-acceptance
         env:
           CDM_ACCEPTANCE_MODE: dry_run
-          CDM_MCP_PUBLISHED_DIR: ${{ runner.temp }}/cdm-mcp-published
-          RESULTS_DIR: ${{ runner.temp }}/cdm-mcp-published-acceptance
-        run: node run-published-cdm-mcp-acceptance.mjs
+          CDM_ACCEPTANCE_INSTALL_DIR: ${{ runner.temp }}/cdm-mcp-published
+          CDM_ACCEPTANCE_SUMMARY_OUT: ${{ runner.temp }}/cdm-mcp-published-acceptance
+        run: node launch-acceptance.mjs
