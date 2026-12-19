@@ -1,0 +1,56 @@
+name: CDM MCP published acceptance CI
+
+# Pull-request checks for the published-package acceptance harness. No secrets, no environment,
+# no funded run: unit tests plus a dry run against the integrity-checked published package.
+
+on:
+  pull_request:
+    paths:
+      - "rig/cdm-mcp-acceptance/**"
+      - ".github/workflows/cdm-mcp-published-acceptance*.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Install harness dependencies (lockfile, no install scripts)
+        working-directory: rig/cdm-mcp-acceptance
+        run: npm ci --ignore-scripts
+      - name: Harness unit tests
+        working-directory: rig/cdm-mcp-acceptance
+        run: npm test
+      - name: Download, integrity-check and install published @certifieddata/cdm-mcp@0.1.0
+        run: |
+          set -euo pipefail
+          DIR="${RUNNER_TEMP}/cdm-mcp-published"
+          rm -rf "$DIR"
+          mkdir -p "$DIR"
+          cd "$DIR"
+          URL="https://registry.npmjs.org/@certifieddata/cdm-mcp/-/certifieddata-cdm-mcp-0.1.0.tgz"
+          if ! curl -fsSL --retry 3 -o pkg.tgz "$URL"; then
+            URL="https://registry.npmjs.org/@certifieddata/cdm-mcp/-/cdm-mcp-0.1.0.tgz"
+            curl -fsSL --retry 3 -o pkg.tgz "$URL"
+          fi
+          echo "de38c760f8b0cf820b62fcd09e47c1b8df3a2fd9  pkg.tgz" | sha1sum -c -
+          ACTUAL_INTEGRITY="sha512-$(openssl dgst -sha512 -binary pkg.tgz | base64 -w0)"
+          test "$ACTUAL_INTEGRITY" = "sha512-FhLfdU15vafBZybV8+auj/O5k1ByOB6fjrqLpsKHRPFD6QjgoqXcurW/c5w97B1yczgg80W+m0GcDOOM16OIfA=="
+          printf '{"url":"%s","sha1":"%s","integrity":"%s"}\n' "$URL" "$(sha1sum pkg.tgz | cut -d' ' -f1)" "$ACTUAL_INTEGRITY" > tarball-integrity.json
+          printf '{"name":"cdm-mcp-published-install","private":true}\n' > package.json
+          npm install --ignore-scripts --no-audit --no-fund ./pkg.tgz
+      - name: Dry run against the live endpoint (no secrets, nothing signed or paid)
+        working-directory: rig/cdm-mcp-acceptance
+        env:
+          CDM_ACCEPTANCE_MODE: dry_run
+          CDM_MCP_PUBLISHED_DIR: ${{ runner.temp }}/cdm-mcp-published
+          RESULTS_DIR: ${{ runner.temp }}/cdm-mcp-published-acceptance
+        run: node run-published-cdm-mcp-acceptance.mjs
