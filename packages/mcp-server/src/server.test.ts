@@ -130,3 +130,12 @@ test("authorize_purchase resolves the agent, builds the contract body and uses t
   assert.match(String(body["idempotencyKey"]), /^mcp-[0-9a-f-]{36}$/);
   assert.equal(body["metadata"].environment, "sandbox");
 });
+
+test("keySafeBase allows https and localhost http only", async () => {
+  const { keySafeBase } = await import("./server.js");
+  assert.equal(keySafeBase("https://certifieddata.io"), true);
+  assert.equal(keySafeBase("http://localhost:5000"), true);
+  assert.equal(keySafeBase("http://127.0.0.1:5000"), true);
+  assert.equal(keySafeBase("http://certifieddata.io"), false);
+  assert.equal(keySafeBase("not a url"), false);
+});
