@@ -1,0 +1,264 @@
+{
+  "schema": "certifieddata.agent-acceptance-rig.result.v1",
+  "run_id": "2026-12-19T09-19-26Z-50469900968",
+  "rail": "x402_base",
+  "framing": "Internal self-test run by CertifiedData against its own live endpoint, with its own test wallet. It is not independent adoption, not a customer purchase, and not a Transaction Zero or Standard Zero milestone.",
+  "started_at": "2026-12-19T09:19:26.216Z",
+  "finished_at": "2026-12-19T09:19:35.046Z",
+  "mode": "paid",
+  "endpoint": "GET https://api.certifieddata.io/api/agent-commerce/x402-sample/synthetic-sports-predictions-dataset-v1",
+  "product": {
+    "slug": "synthetic-sports-predictions-dataset-v1",
+    "title": "Synthetic Sports Predictions and Outcomes (100k rows)",
+    "url": "https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1"
+  },
+  "expected": {
+    "network": "eip155:8453",
+    "amount_atomic": "50000",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "merchant": "compared against a secret; not published by the rig"
+  },
+  "summary": {
+    "overall": "pass",
+    "passed": 35,
+    "failed": 0,
+    "skipped": 0,
+    "rail": "x402_base",
+    "product": {
+      "slug": "synthetic-sports-predictions-dataset-v1",
+      "title": "Synthetic Sports Predictions and Outcomes (100k rows)",
+      "url": "https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1"
+    },
+    "dataset": {
+      "name": "synthetic-sports-predictions-dataset-v1",
+      "version": "sha256-687f928f4656"
+    },
+    "amount_usd": "0.05",
+    "network": "eip155:8453",
+    "tx_hash": "0x07500451fb49d014e826511364db1df61e34e6cb61294590b3cb6a3bd4a8025b",
+    "receipt_id": "x402-rcpt-0845c02a4a3a8e290c7ac0f0c446f889",
+    "buyer_receipt_id": "x402-rcpt-0845c02a4a3a8e290c7ac0f0c446f889",
+    "cdr_record_id": "f73df68a-010f-405c-921b-e5d9963d647a",
+    "cdr_record_sha256": "6aa4798796c8b89cb39e8f64c303698424e1cba6b9f25aaa3504dbc7e51a14e3",
+    "verification": "VALID",
+    "replay": "same delivery, no second charge"
+  },
+  "checks": [
+    {
+      "id": "challenge.status",
+      "name": "Unpaid request gets HTTP 402",
+      "status": "pass",
+      "detail": "HTTP 402"
+    },
+    {
+      "id": "challenge.version",
+      "name": "x402 version 2",
+      "status": "pass",
+      "detail": "x402Version 2"
+    },
+    {
+      "id": "challenge.accepts",
+      "name": "Exactly one way to pay",
+      "status": "pass",
+      "detail": "1 option(s)"
+    },
+    {
+      "id": "challenge.scheme",
+      "name": "Scheme is exact",
+      "status": "pass",
+      "detail": "exact"
+    },
+    {
+      "id": "challenge.network",
+      "name": "Network is Base mainnet (eip155:8453)",
+      "status": "pass",
+      "detail": "eip155:8453"
+    },
+    {
+      "id": "challenge.amount",
+      "name": "Price is 50000 atomic USDC ($0.05)",
+      "status": "pass",
+      "detail": "amount 50000"
+    },
+    {
+      "id": "challenge.asset",
+      "name": "Asset is native USDC on Base",
+      "status": "pass",
+      "detail": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+    },
+    {
+      "id": "challenge.eip712",
+      "name": "USDC signing domain is USD Coin v2",
+      "status": "pass",
+      "detail": "USD Coin v2"
+    },
+    {
+      "id": "challenge.payto",
+      "name": "payTo is the CertifiedData merchant address",
+      "status": "pass",
+      "detail": "matches the configured merchant address"
+    },
+    {
+      "id": "challenge.extensions",
+      "name": "Carries the certified-dataset-record and bazaar extensions",
+      "status": "pass",
+      "detail": "certified-dataset-record, bazaar"
+    },
+    {
+      "id": "challenge.cdr",
+      "name": "Names the signed dataset record it will deliver",
+      "status": "pass",
+      "detail": "synthetic-sports-predictions-dataset-v1 sha256-687f928f4656, record 6aa4798796c8…"
+    },
+    {
+      "id": "challenge.production_keys",
+      "name": "The advertised record names CertifiedData's production signing keys",
+      "status": "pass",
+      "detail": "https://certifieddata.io/.well-known/signing-keys.json"
+    },
+    {
+      "id": "dryrun.advertised_record",
+      "name": "The record the 402 advertises verifies OFFLINE (record only)",
+      "status": "pass",
+      "detail": "VALID"
+    },
+    {
+      "id": "payment.settled",
+      "name": "Coinbase CDP facilitator verified and settled the payment",
+      "status": "pass",
+      "detail": "settled on eip155:8453"
+    },
+    {
+      "id": "delivery.product",
+      "name": "The delivery is tonight's product",
+      "status": "pass",
+      "detail": "synthetic-sports-predictions-dataset-v1"
+    },
+    {
+      "id": "onchain.transfer",
+      "name": "Exactly $0.05 USDC moved onchain, payer to merchant",
+      "status": "pass",
+      "detail": "1 USDC transfer of 50000 atomic in block 72407962"
+    },
+    {
+      "id": "explorer.basescan",
+      "name": "BaseScan transaction page resolves",
+      "status": "pass",
+      "detail": "BaseScan HTTP 403; Blockscout error Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON; Base RPC confirms settled tx in block 72407962"
+    },
+    {
+      "id": "delivery.verify_offline",
+      "name": "Delivered dataset verifies OFFLINE with @certifieddata/verify",
+      "status": "pass",
+      "detail": "VALID, 1 files"
+    },
+    {
+      "id": "receipt.signature",
+      "name": "Receipt signature verifies (Ed25519, offline)",
+      "status": "pass",
+      "detail": "hash ok, signature ok, key ed25519-prod-2025-02"
+    },
+    {
+      "id": "receipt.binding",
+      "name": "Receipt names the same record the 402 advertised",
+      "status": "pass",
+      "detail": "record 6aa4798796c8…"
+    },
+    {
+      "id": "ledger.row",
+      "name": "One settled row in the payment ledger for this proof",
+      "status": "pass",
+      "detail": "status settled, amount 50000, same tx true"
+    },
+    {
+      "id": "payment.replay",
+      "name": "Replaying the identical PAYMENT-SIGNATURE redelivers with no second charge",
+      "status": "pass",
+      "detail": "replayed: true, same transaction, same files"
+    },
+    {
+      "id": "onchain.no_second_charge",
+      "name": "Payer balance went down by exactly $0.05 across pay and replay",
+      "status": "pass",
+      "detail": "spent 50000 atomic"
+    },
+    {
+      "id": "client.limits",
+      "name": "Client signed at most one authorization, capped at $0.05",
+      "status": "pass",
+      "detail": "1 authorization(s)"
+    },
+    {
+      "id": "probe.price_tamper",
+      "name": "Underpaying (1 atomic USDC instead of 50000) is refused",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (accepted_requirements_mismatch)"
+    },
+    {
+      "id": "probe.wrong_recipient",
+      "name": "Paying a different recipient is refused",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (accepted_requirements_mismatch)"
+    },
+    {
+      "id": "probe.wrong_network",
+      "name": "A Base Sepolia (testnet) proof is refused on mainnet",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (accepted_requirements_mismatch)"
+    },
+    {
+      "id": "probe.forged_signature",
+      "name": "A forged EIP-3009 signature is refused",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (verify:facilitator_http_400)"
+    },
+    {
+      "id": "probe.unfunded",
+      "name": "A proof from a wallet with no USDC is refused",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (verify:facilitator_http_400)"
+    },
+    {
+      "id": "probe.cross_resource",
+      "name": "A dataset-route proof is refused on a different priced route",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (live_provider_route_not_enabled)"
+    },
+    {
+      "id": "probe.cross_product",
+      "name": "A proof made for tonight's product is refused on another product's preview",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (verify:facilitator_http_400)"
+    },
+    {
+      "id": "probe.real_proof_cross_resource",
+      "name": "Tonight's real paid proof is refused on a different priced route",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (live_provider_route_not_enabled)"
+    },
+    {
+      "id": "probe.real_proof_cross_product",
+      "name": "Tonight's real paid proof does not buy another product's preview",
+      "status": "pass",
+      "detail": "HTTP 402 payment_invalid (authorization_already_used_for_another_purchase)"
+    },
+    {
+      "id": "conformance.cdr-v1",
+      "name": "CDR v1 conformance suite (25 cases)",
+      "status": "pass",
+      "detail": "25/25 pass, 0 crashed"
+    },
+    {
+      "id": "datasets.deterministic",
+      "name": "Synthetic sample datasets regenerate byte-for-byte from their seed",
+      "status": "pass",
+      "detail": "synthetic-call-leads 7661db649b…; synthetic-sports-predictions dab245557e…; synthetic-security-events 4a5b70f82f…"
+    }
+  ],
+  "tools": {
+    "verifier": "@certifieddata/verify",
+    "x402": "@x402/core + @x402/evm",
+    "node": "v20.20.2"
+  },
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50469900968"
+}
