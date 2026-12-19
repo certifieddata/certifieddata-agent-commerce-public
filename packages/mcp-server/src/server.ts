@@ -34,6 +34,18 @@ export function configFromEnv(e: NodeJS.ProcessEnv = process.env): ServerConfig 
   return { apiKey, baseUrl, env };
 }
 
+/** True when the API key may be sent to this base URL: https, or http to localhost only. */
+export function keySafeBase(baseUrl: string): boolean {
+  try {
+    const u = new URL(baseUrl);
+    if (u.protocol === "https:") return true;
+    const host = u.hostname.replace(/^\[|\]$/g, "");
+    return u.protocol === "http:" && (host === "localhost" || host === "127.0.0.1" || host === "::1");
+  } catch {
+    return false;
+  }
+}
+
 export function createServer(cfg: ServerConfig, fetchImpl: typeof fetch = fetch): McpServer {
   const API_KEY = cfg.apiKey;
   const BASE_URL = cfg.baseUrl;
@@ -57,6 +69,12 @@ export function createServer(cfg: ServerConfig, fetchImpl: typeof fetch = fetch)
       throw new Error(
         "CERTIFIEDDATA_API_KEY is not set. Create a key at https://certifieddata.io/dashboard/cdp/api-keys " +
         "(cdp_test_ for sandbox, cdp_live_ for live) and add it to this server's env block."
+      );
+    }
+    if (!keySafeBase(BASE_URL)) {
+      throw new Error(
+        "CERTIFIEDDATA_BASE_URL must use https:// (plain http is only allowed for localhost), " +
+        "so the API key is never sent unencrypted."
       );
     }
     const { method = "GET", body } = options;
@@ -390,7 +408,7 @@ server.tool(
         `auditors to independently confirm this transaction occurred:\n` +
         `  ${f.verifyUrl}`;
     } else if (receiptId) {
-      const verifyUrl = `${BASE_URL}/api/payments/verify/${receiptId}`;
+      const verifyUrl = `${BASE_URL}/api/payments/verify/${encodeURIComponent(String(receiptId))}`;
       text += `\n  Verify URL: ${verifyUrl}`;
     }
 
@@ -415,7 +433,7 @@ server.tool(
     ),
   },
   async ({ receipt_id }) => {
-    const data = await publicFetch(`/api/payments/verify/${receipt_id}`) as {
+    const data = await publicFetch(`/api/payments/verify/${encodeURIComponent(receipt_id)}`) as {
       valid?: boolean;
       hashValid?: boolean;
       signatureValid?: boolean;
@@ -460,7 +478,7 @@ server.tool(
         `    Created:          ${r.createdAt ?? "—"}\n` +
         (r.metadata?.dataset_slug ? `    Dataset:          ${r.metadata.dataset_slug}\n` : "")
       ) : "") +
-      `\nPublic verify URL:\n  ${BASE_URL}/api/payments/verify/${receipt_id}`;
+      `\nPublic verify URL:\n  ${BASE_URL}/api/payments/verify/${encodeURIComponent(receipt_id)}`;
 
     return { content: [{ type: "text", text }] };
   }
@@ -790,7 +808,7 @@ server.tool(
       `  Not revoked:      ${String(c["not_revoked"] ?? "—")}\n` +
       `  Signing key:      ${String(data["signing_key_id"] ?? "—")}\n` +
       `  Issued at:        ${String(data["issued_at"] ?? "—")}\n` +
-      `  Verify URL:       ${String(data["verification_url"] ?? `${BASE_URL}/verify/${certificate_id}`)}`;
+      `  Verify URL:       ${String(data["verification_url"] ?? `${BASE_URL}/verify/${encodeURIComponent(certificate_id)}`)}`;
     return { content: [{ type: "text", text }] };
   }
 );
