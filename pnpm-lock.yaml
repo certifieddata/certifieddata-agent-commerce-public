@@ -56,6 +56,15 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/cdm-mcp:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.29.0
+        version: 1.32.2(zod@4.6.7)
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.7
+
   packages/mcp-server:
     dependencies:
       '@modelcontextprotocol/sdk':

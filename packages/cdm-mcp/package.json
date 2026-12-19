@@ -1,0 +1,27 @@
+{
+  "name": "@certifieddata/cdm-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CDMCP v2 independent agent commerce integration (draft, not the OpenAI plugin)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./src/server.mjs",
+    "./commerce": "./src/commerce.mjs",
+    "./verify": "./src/vendor/verify.mjs",
+    "./custody": "./src/vendor/custody.mjs",
+    "./wallet-adapter": "./src/wallet-adapter.mjs"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "build": "node --check src/server.mjs && node --check src/commerce.mjs && node --check src/index.mjs && node --check src/wallet-adapter.mjs",
+    "typecheck": "npm run build",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.6.6"
+  }
+}
