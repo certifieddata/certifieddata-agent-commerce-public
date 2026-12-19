@@ -144,11 +144,15 @@ function verifyDelivery(json,quote,keys) {
  * no MCP input/return value carries a payment signature.
  * No adapter is loaded by the stock stdio CLI. No automatic signed retries.
  */
-export function createCommerce({pins={},fetchImpl=fetch,now=Date.now,keys,authorizeAndSign}={}) {
+export function createCommerce({pins={},fetchImpl=fetch,now=Date.now,keys,authorizeAndSign,releaseUnusedReservation}={}) {
   const configuredPins=configPins(pins);
   const snapshot=keys===undefined?undefined:structuredClone(keys);
   const pending=new Map();
   const payer=typeof authorizeAndSign==="function";
+  if(releaseUnusedReservation!==undefined && typeof releaseUnusedReservation!=="function") fail("invalid_release_unused_reservation_callback");
+  // Optional host callback, or the one exposed by createWalletAdapter(). Used only before submission.
+  const releaseUnused=typeof releaseUnusedReservation==="function"?releaseUnusedReservation:
+    typeof authorizeAndSign?.releaseUnusedReservation==="function"?info=>authorizeAndSign.releaseUnusedReservation(info):undefined;
   const verifyingSnapshot=()=>{trustedSnapshot(snapshot);return snapshot;};
   async function request(url,method="GET",body,header) {
     try{
@@ -199,12 +203,26 @@ export function createCommerce({pins={},fetchImpl=fetch,now=Date.now,keys,author
     pending.delete(intentId);
     if(!validateCatalog(await catalog(),quote.rail).payable)fail("rail_not_payable_at_approved_price");
     if(quote.expires_at<=now())fail("intent_expired");
+    // From the wallet call until the paid request is sent, an abort can leave a durable reservation that
+    // was never submitted. Notify the host so it can release it. Best effort: never throws, never includes
+    // the payment signature, and never replaces the original fail-closed error.
+    const releaseBeforeSend=async reason=>{
+      if(!releaseUnused)return;
+      try{await releaseUnused(Object.freeze({intent_id:intentId,rail:quote.rail,reason,submitted:false}));}catch{}
+    };
     let authorization;
-    try{authorization=await authorizeAndSign(structuredClone(quote));}catch{fail("wallet_authorization_failed_no_submission");}
+    try{authorization=await authorizeAndSign(structuredClone(quote));}
+    catch{await releaseBeforeSend("wallet_authorization_failed_no_submission");fail("wallet_authorization_failed_no_submission");}
     if(authorization?.approved!==true || authorization.intent_id!==intentId || authorization.persisted!==true ||
-      typeof authorization.payment_signature!=="string") fail("wallet_denied_or_not_durably_reserved");
-    if(quote.expires_at<=now())fail("intent_expired_no_submission");
-    validateSignedHeader(authorization.payment_signature,quote,now());
+      typeof authorization.payment_signature!=="string"){
+      // Only when the wallet says it persisted an authorization for this intent; a plain denial or a
+      // session-cap refusal reserved nothing that this executor should release.
+      if(authorization?.persisted===true && authorization.intent_id===intentId)await releaseBeforeSend("wallet_denied_or_not_durably_reserved");
+      fail("wallet_denied_or_not_durably_reserved");
+    }
+    if(quote.expires_at<=now()){await releaseBeforeSend("intent_expired_no_submission");fail("intent_expired_no_submission");}
+    try{validateSignedHeader(authorization.payment_signature,quote,now());}
+    catch(error){await releaseBeforeSend(/^[a-z][a-z_]{2,80}$/.test(String(error?.message))?error.message:"signed_authorization_rejected");throw error;}
     // Exactly one network submission using the original deterministic body.
     // On ambiguous outcomes do not request another signature; recover externally
     // with the exact privately persisted original authorization and identical body.

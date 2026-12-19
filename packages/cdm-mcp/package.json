@@ -2,10 +2,33 @@
   "name": "@certifieddata/cdm-mcp",
   "version": "0.1.0",
   "private": true,
-  "description": "CDMCP v2 independent agent commerce integration (draft, not the OpenAI plugin)",
+  "description": "Standalone CertifiedData Commerce MCP (CDMCP v2): unsigned $0.01 x402 and Stripe stablecoin portable-evidence quotes, plus free offline evidence and custody verification. Separate from @certifieddata/mcp-server, the API-key MCP server submitted to OpenAI.",
   "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/certifieddata/certifieddata-agent-commerce-public.git",
+    "directory": "packages/cdm-mcp"
+  },
+  "homepage": "https://certifieddata.io/agents/workflows#portable-evidence",
+  "bugs": {
+    "url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "certifieddata",
+    "x402",
+    "portable-evidence",
+    "offline-verification",
+    "custody",
+    "ai-agents"
+  ],
   "engines": {
     "node": ">=20"
+  },
+  "bin": {
+    "certifieddata-cdm-mcp": "src/index.mjs"
   },
   "exports": {
     ".": "./src/server.mjs",
@@ -14,11 +37,20 @@
     "./custody": "./src/vendor/custody.mjs",
     "./wallet-adapter": "./src/wallet-adapter.mjs"
   },
+  "files": [
+    "src",
+    "discovery.json",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "start": "node src/index.mjs",
     "build": "node --check src/server.mjs && node --check src/commerce.mjs && node --check src/index.mjs && node --check src/wallet-adapter.mjs",
     "typecheck": "npm run build",
     "test": "node --test test/*.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
