@@ -82,7 +82,7 @@ The wrapper validates the catalog and 402 before approving a quote; checks the c
 
 ## Opt-in external signer mode (buyer-owned, non-custodial)
 
-Status: added for independent security review. Not enabled in, and not part of, the published `0.1.0` behavior unless the operator opts in. Any payment-enabled release needs fresh security review and a version decision first.
+Status: shipped in `0.2.0` as an opt-in, buyer-owned external signer mode. It is off by default: the stock CLI stays prepare/verify only unless the operator opts in.
 
 By default the stdio CLI stays prepare/verify only: `wallet_execution_configured: false`, and `cdm_issue_evidence` is not registered. Payment execution inside the CLI turns on only when the operator sets `CDM_ENABLE_EXTERNAL_SIGNER=1` and supplies every required setting below. The buyer's private key stays in the buyer's own local signer process. This package never reads a private key, has no private-key environment variable or flag, and never accepts one through MCP tool parameters.
 
