@@ -282,6 +282,6 @@ The canonical sources of truth are:
 - [Receipt verification](https://certifieddata.io/agent-commerce/authorization)
 
 
-### CDMCP v2 (independent commerce MCP — review candidate)
+### CDMCP v2 (independent commerce MCP — published on npm)
 
-The separate [private workspace integration](packages/cdm-mcp/README.md) provides CDM catalog discovery, unpaid quote preparation and free portable-evidence/custody verification. Its [machine-readable contract](packages/cdm-mcp/discovery.json) describes both penny rails and seven workflows. Paid execution requires an independently authorized host wallet; absent from the stock CLI. No change to the existing OpenAI MCP submission and no npm/directory publication.
+The separate [`@certifieddata/cdm-mcp` package](packages/cdm-mcp/README.md) (`npx -y @certifieddata/cdm-mcp`) provides CDM catalog discovery, unpaid quote preparation and free portable-evidence/custody verification. Its [machine-readable contract](packages/cdm-mcp/discovery.json) describes both penny rails and seven workflows. Paid execution requires an independently authorized host wallet; absent from the stock CLI. No change to the existing OpenAI MCP submission. Published on npm; not submitted to a directory.

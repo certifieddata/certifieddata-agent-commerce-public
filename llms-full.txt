@@ -144,11 +144,11 @@ The package reuses one existing CDM action-attestation product for seven consequ
   "schema_version": "certifieddata.cdm_mcp.preview.v1",
   "name": "CertifiedData Commerce MCP (CDMCP v2)",
   "package": "@certifieddata/cdm-mcp",
-  "package_version": "0.1.0",
-  "status": "private_workspace_review_candidate_not_published",
+  "package_version": "0.2.0",
+  "status": "published_on_npm",
   "transport": "stdio",
   "chatgpt_plugin": false,
-  "install": "From reviewed source checkout: pnpm install --frozen-lockfile; pnpm --filter @certifieddata/cdm-mcp start",
+  "install": "npx -y @certifieddata/cdm-mcp",
   "entry_point": "packages/cdm-mcp/src/index.mjs",
   "default_wallet_execution": false,
   "catalog": "https://certifieddata.io/api/machine/catalog",
@@ -159,7 +159,7 @@ The package reuses one existing CDM action-attestation product for seven consequ
     "asset": "USDC",
     "price_usd": "0.01",
     "additional_certifieddata_fees_usd": "0.00",
-    "availability": "catalog and exact HTTP 402 terms; server-side minimum estimated margin safeguard; never pay paused rail",
+    "availability": "catalog and exact HTTP 402 terms; the catalog says whether each rail is currently offered; never pay a paused rail",
     "rails": [
       {
         "id": "direct",

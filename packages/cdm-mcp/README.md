@@ -1,6 +1,6 @@
 # CDMCP v2 — CertifiedData Commerce MCP (draft)
 
-**Independent agent-only integration; private workspace package. Not the existing MCP server submitted to OpenAI, not published to npm, not a directory submission.** The stock stdio process cannot execute payments. This review candidate reuses CertifiedData's existing generic evidence route and two x402 settlement options, without adding a payment processor, a new SKU, a wallet key store or merchant-side inference.
+**Independent agent-only integration, published on npm as `@certifieddata/cdm-mcp` (`npx -y @certifieddata/cdm-mcp`). Not the existing MCP server submitted to OpenAI and not a directory submission.** The stock stdio process cannot execute payments. This package reuses CertifiedData's existing generic evidence route and two x402 settlement options, without adding a payment processor, a new SKU, a wallet key store or merchant-side inference.
 
 - [Machine-readable contract](discovery.json)
 - [Live machine catalog](https://certifieddata.io/api/machine/catalog) (availability and price authority)
@@ -39,7 +39,7 @@ Never trust an address or key merely because the seller's HTTP response, artifac
 
 The MCP server only verifies custody chains (`cdm_verify_custody`). Adding signed handoffs is a local library operation: use `initCustody`, `proposeHandoff` and `acceptHandoff` from the vendored [src/vendor/custody.mjs](src/vendor/custody.mjs) in your own agent process, where the custody signing keys stay.
 
-The seven kinds are not separate products; these are contexts for one generic evidence contract. A new issuance is 0.01 USD total (10,000 atomic USDC on Base) on either route only when the authoritative catalog and matching live challenge offer it. No additional CertifiedData fee; external wallet funding fees may apply. Do not pay when prices differ, availability is false or any terms mismatch. The merchant's existing 10% minimum estimated margin gate is authoritative; the MCP neither overrides nor estimates it.
+The seven kinds are not separate products; these are contexts for one generic evidence contract. A new issuance is 0.01 USD total (10,000 atomic USDC on Base) on either route only when the authoritative catalog and matching live challenge offer it. No additional CertifiedData fee; external wallet funding fees may apply. Do not pay when prices differ, availability is false or any terms mismatch. The catalog's availability flag is authoritative; the MCP neither overrides nor second-guesses it.
 
 ## Enable independent payer execution (host integration only)
 
@@ -100,7 +100,7 @@ By default the stdio CLI stays prepare/verify only: `wallet_execution_configured
 
 Fail-closed behavior: a missing, invalid, symlinked or group/world-accessible setting stops startup. For each `cdm_issue_evidence` call the ledger atomically reserves one cent and records the `intent_id` and a persistent `operation_id`. The `operation_id` is SHA-256 over the canonical JSON of `{ rail, kind, sha256, parent_record_sha256s }`, so it stays the same when a fresh quote produces a new `intent_id`. A repeated `intent_id`, or a repeated `operation_id` whose earlier attempt was signed or is still reserved, is refused even after a restart, until the buyer reconciles it. An operation is freed only when its reservation was released before any payment was sent. The caps hold across restarts. `cdm_issue_evidence` still takes only `intent_id`, so `src/server.mjs` and `src/commerce.mjs` are unchanged. The MCP then sends `POST /authorize-and-sign` to the local signer with the prepared intent. It never follows redirects, enforces the timeout, and caps the response at 64 KiB. The request includes `operation_id`, `sha256` and `parent_record_sha256s`. The response must be `authorized: true` and echo the exact `intent_id`, `operation_id`, `rail`, `pay_to`, `amount`, `network` and `asset`, and its payment payload must carry the exact prepared terms and pinned recipient. Anything else is rejected before any payment is sent, and a reservation that was never submitted is released. Once a payment is sent, the signed authorization stays in the private ledger for recovery and is never released or retried automatically.
 
-A turnkey reference signer and host integration are in [examples/external-signer](examples/external-signer/README.md). The merchant's existing 10% minimum estimated margin gate is unchanged and still enforced by the live catalog checks.
+A turnkey reference signer and host integration are in [examples/external-signer](examples/external-signer/README.md). Whether a rail is currently offered is still decided by the live catalog, which the wrapper checks before every quote and again before signing.
 
 ## Handoff
 

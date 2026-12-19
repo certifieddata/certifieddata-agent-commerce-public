@@ -12,6 +12,12 @@ The buyer controls the wallet and keys. CertifiedData never receives, holds, or 
 2. **MCP server (opt-in external signer mode)**: holds no private key and accepts none through environment variables, flags or tool schemas. It enforces the buyer's persistent spend ledger (`CDM_SPEND_LEDGER_FILE`) across restarts, checks every field of the signer response against the prepared quote, submits once with no automatic retry, and verifies the delivered evidence against `CDM_TRUSTED_KEYS_FILE`.
 3. **Model / MCP client**: calls `cdm_prepare_evidence`, then `cdm_issue_evidence` with only the opaque `intent_id`. It never sees private keys, bearer tokens or signed payment headers.
 
+### The reference signer approves without asking a person
+
+`reference-signer.mjs` does not show a prompt or wait for a human before a payment. It signs every request that matches the exact one-cent terms and the pinned payee, until one of its caps is reached. `SIGNER_MAX_TOTAL_MICRO_USD` and `SIGNER_MAX_ATTEMPTS` are totals for the life of the ledger file, not daily or rolling limits. `CDM_MAX_TOTAL_MICRO_USD` and `CDM_MAX_ATTEMPTS` on the MCP side work the same way.
+
+So the caps and the wallet balance are the whole spending limit. Use a dedicated wallet that holds only what you are willing to spend, set the caps to that amount, and put your own approval step in front of the signer if each payment needs a person's decision.
+
 ## One-time buyer setup
 
 ```sh
