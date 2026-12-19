@@ -43,10 +43,10 @@ export function createServer(config={}) {
   },"evidence_verification_failed"));
   server.registerTool("cdm_verify_custody", {
     description:"Verify an existing two-sided local custody chain and compare the current artifact digest, optionally the original digest and an independently pinned tip. Free and offline; not proof of identity, global completeness or event truth.",
-    inputSchema:{chain:unknownObject,current_sha256:digest,original_sha256:digest.optional(),expected_tip:digest.optional()},annotations:readonly,
-  }, safe(({chain,current_sha256,original_sha256,expected_tip})=>{
+    inputSchema:{chain:unknownObject,current_sha256:digest,original_sha256:digest.optional(),expected_tip:digest.optional(),trusted_agent_key_ids:z.array(digest).max(64).optional()},annotations:readonly,
+  }, safe(({chain,current_sha256,original_sha256,expected_tip,trusted_agent_key_ids})=>{
     if(!keys)throw Error("trusted_key_snapshot_required");
-    return verifyCustody(bounded(chain,2097152),keys,current_sha256,{originalArtifactSha256:original_sha256??null,expectedTip:expected_tip??null});
+    return verifyCustody(bounded(chain,2097152),keys,current_sha256,{originalArtifactSha256:original_sha256??null,expectedTip:expected_tip??null,trustedAgentKeyIds:trusted_agent_key_ids??[]});
   },"custody_verification_failed"));
   server.registerTool("cdm_workflow_guide", {
     description:"Read the optional open evidence and custody workflow links for independent agents and fictional offline examples. No payment or tracking callback required for local verification or adding signed local handoffs.",

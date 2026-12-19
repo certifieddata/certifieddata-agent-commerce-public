@@ -89,7 +89,10 @@ function validateSignedHeader(header, quote, now) {
   if(!obj(p) || Object.keys(p).some(k=>!["x402Version","resource","accepted","payload","extensions"].includes(k)) ||
      (p.extensions!==undefined && (!obj(p.extensions) || Object.keys(p.extensions).length!==0)) ||
      !exact(p.payload,["authorization","signature"]) ||
-     !exact(p.accepted,["scheme","network","amount","asset","payTo","maxTimeoutSeconds","extra"])) fail("unsupported_signed_payment_shape");
+     !exact(p.accepted,["scheme","network","amount","asset","payTo","maxTimeoutSeconds","extra"]) ||
+     // resource is optional in the x402 v2 payload schema; when present allow only standard ResourceInfo keys.
+     (p.resource!==undefined && (!obj(p.resource) || !Object.hasOwn(p.resource,"url") ||
+       Object.keys(p.resource).some(k=>!["url","description","mimeType","serviceName","tags","iconUrl"].includes(k))))) fail("unsupported_signed_payment_shape");
   const accepted=validateChallenge({x402Version:p?.x402Version,resource:p?.resource,accepts:[p?.accepted]},quote.rail,quote.required.accepts[0].payTo).accepts[0];
   if(stable(accepted)!==stable(quote.required.accepts[0])) fail("signed_terms_mismatch");
   const auth=p?.payload?.authorization;
@@ -205,13 +208,20 @@ export function createCommerce({pins={},fetchImpl=fetch,now=Date.now,keys,author
     // Exactly one network submission using the original deterministic body.
     // On ambiguous outcomes do not request another signature; recover externally
     // with the exact privately persisted original authorization and identical body.
+    const recovery="Do not pay again. Recover privately with the exact original request and persisted payment authorization; verify delivered evidence before forwarding.";
+    let response, json;
     try {
-      const r=await request(quote.url,quote.method,quote.body,authorization.payment_signature);
-      if(r.status!==200)fail("delivery_unconfirmed");
-      return verifyDelivery(await boundedJson(r),quote,verifyingSnapshot());
+      response=await request(quote.url,quote.method,quote.body,authorization.payment_signature);
+      if(response.status!==200){await response.body?.cancel?.();fail("delivery_unconfirmed");}
+      json=await boundedJson(response);
     }catch{
-      return {status:"delivery_unconfirmed",intent_id:intentId,price_usd:PRICE,
-        recovery:"Do not pay again. Recover privately with the exact original request and persisted payment authorization; verify delivered evidence before forwarding."};
+      return {status:"delivery_unconfirmed",reason:"delivery_unconfirmed",intent_id:intentId,price_usd:PRICE,recovery};
+    }
+    // A delivered HTTP 200 whose evidence fails local verification is reported distinctly; it is still never re-paid.
+    try {
+      return verifyDelivery(json,quote,verifyingSnapshot());
+    }catch{
+      return {status:"delivery_unconfirmed",reason:"delivered_evidence_verification_failed",intent_id:intentId,price_usd:PRICE,recovery};
     }
   }
   return Object.freeze({discover,prepare,execute,walletExecutionConfigured:payer});

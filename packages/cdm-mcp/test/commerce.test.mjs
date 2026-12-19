@@ -151,3 +151,26 @@ test("pinned local custody verifier supports free unchanged and modified A-B-C h
   assert.equal(result.handoffs,2);assert.equal(result.changes,1);
   assert.throws(()=>verifyCustody(abc,keys,digest));
 });
+
+test("HTTP 200 with invalid evidence reports a distinct reason, cancels nothing twice and never re-pays",async()=>{
+  for(const options of [{deliveryMutate:r=>({...r,evidence:{...r.evidence,signature:"invalid"}})},{deliveryMutate:r=>({...r,payment:{...r.payment,amount_usd:"0.02"}})}]){
+    const m=mock(options),q=await m.commerce.prepare(baseInput);
+    const r=await m.commerce.execute(q.intent_id);
+    assert.equal(r.status,"delivery_unconfirmed");assert.equal(r.reason,"delivered_evidence_verification_failed");assert.match(r.recovery,/Do not pay again/);
+    assert.equal(paid(m.calls).length,1);
+    await assert.rejects(m.commerce.execute(q.intent_id),/consumed/);assert.equal(paid(m.calls).length,1);
+  }
+  for(const options of [{throwPaid:true},{deliveryStatus:503},{deliveryStatus:402}]){
+    const m=mock(options),q=await m.commerce.prepare(baseInput);
+    const r=await m.commerce.execute(q.intent_id);
+    assert.equal(r.status,"delivery_unconfirmed");assert.equal(r.reason,"delivery_unconfirmed");assert.equal(paid(m.calls).length,1);
+  }
+});
+test("signed payment resource accepts standard x402 ResourceInfo fields and rejects unknown keys",async()=>{
+  const ok=mock({signer:q=>authorization(q,p=>{p.resource={...p.resource,description:"Signed Action Attestation",mimeType:"application/json"};return p;})});
+  const q1=await ok.commerce.prepare(baseInput);assert.equal((await ok.commerce.execute(q1.intent_id)).status,"verified_delivery");
+  for(const mutate of [p=>{p.resource={...p.resource,callback:"https://attacker.invalid"};return p;},p=>{p.resource={mimeType:"application/json"};return p;},p=>{p.resource="https://certifieddata.io";return p;}]){
+    const m=mock({signer:q=>authorization(q,mutate)}),q=await m.commerce.prepare(baseInput);
+    await assert.rejects(m.commerce.execute(q.intent_id),/unsupported_signed_payment_shape/);assert.equal(paid(m.calls).length,0);
+  }
+});

@@ -26,3 +26,15 @@ test("only an independently injected wallet adapter enables explicit side-effect
     assert.equal(response.isError,true);
   });
 });
+test("cdm_verify_custody accepts optional schema-validated trusted_agent_key_ids",async()=>{
+  await withClient({},async client=>{
+    const tool=(await client.listTools()).tools.find(t=>t.name==="cdm_verify_custody");
+    assert(tool.inputSchema.properties.trusted_agent_key_ids);
+    assert(!(tool.inputSchema.required??[]).includes("trusted_agent_key_ids"));
+    const bad=await client.callTool({name:"cdm_verify_custody",arguments:{chain:{},current_sha256:"a".repeat(64),trusted_agent_key_ids:["not-hex"]}});
+    assert.equal(bad.isError,true);
+    const missingKeys=await client.callTool({name:"cdm_verify_custody",arguments:{chain:{},current_sha256:"a".repeat(64),trusted_agent_key_ids:["b".repeat(64)]}});
+    assert.equal(missingKeys.isError,true);
+    assert.equal(JSON.parse(missingKeys.content[0].text).code,"trusted_key_snapshot_required");
+  });
+});
