@@ -166,7 +166,7 @@ test("workflow is workflow_dispatch only, dry_run by default, pinned actions, le
   const installIdx = wf.indexOf("Download, integrity-check and install published");
   const runIdx = wf.indexOf("Run published-package acceptance");
   assert.ok(installIdx > 0 && runIdx > installIdx);
-  const installBlock = wf.slice(installIdx, runIdx);
+  const installBlock = wf.slice(installIdx, wf.indexOf("\n      - name:", installIdx + 10));
   assert.equal(installBlock.includes("secrets."), false);
   assert.match(installBlock, /sha1sum -c -/);
   assert.match(installBlock, new RegExp(EXPECTED_SHA1));

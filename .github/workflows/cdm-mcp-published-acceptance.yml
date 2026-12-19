@@ -47,6 +47,9 @@ jobs:
         working-directory: rig/cdm-mcp-acceptance
         run: npm ci --ignore-scripts
 
+      # Requirement 1: download, integrity-check and install the exact published package in a clean
+      # directory outside the repository BEFORE any wallet credential is available to any step.
+      # This step declares no env and references no secrets.
       - name: Download, integrity-check and install published @certifieddata/cdm-mcp@0.1.0 (no secrets)
         run: |
           set -euo pipefail
@@ -85,9 +88,6 @@ jobs:
         working-directory: rig/cdm-mcp-acceptance
         run: npm test
 
-      # Requirement 1: download, integrity-check and install the exact published package in a clean
-      # directory outside the repository BEFORE any wallet credential is available to any step.
-      # This step declares no env and references no secrets.
       - name: Run published-package acceptance (dry_run by default)
         working-directory: rig/cdm-mcp-acceptance
         env:
