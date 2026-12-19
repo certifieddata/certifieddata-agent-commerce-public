@@ -80,6 +80,28 @@ An optional `releaseUnusedReservation({intent_id, operation_id, reason, submitte
 
 The wrapper validates the catalog and 402 before approving a quote; checks the catalog again before calling the trusted adapter; checks the returned payment header's exact amount, asset, domain, recipient, network, request URL and validity window; submits once with no redirect or automatic retry; validates the returned evidence locally against the expected kind, digest and parent list, checking the production origin and payment metadata. The facilitator remains responsible for cryptographic verification of the on-chain payment authorization. Fulfillment is not an independent chain audit. If settlement or delivery is uncertain, **do not pay again**: privately retry only the identical original request with the original authorization under the host's recovery policy and independently verify delivery. The MCP returns no private buyer receipt, payer credential or chain transaction ID.
 
+## Opt-in external signer mode (buyer-owned, non-custodial)
+
+Status: added for independent security review. Not enabled in, and not part of, the published `0.1.0` behavior unless the operator opts in. Any payment-enabled release needs fresh security review and a version decision first.
+
+By default the stdio CLI stays prepare/verify only: `wallet_execution_configured: false`, and `cdm_issue_evidence` is not registered. Payment execution inside the CLI turns on only when the operator sets `CDM_ENABLE_EXTERNAL_SIGNER=1` and supplies every required setting below. The buyer's private key stays in the buyer's own local signer process. This package never reads a private key, has no private-key environment variable or flag, and never accepts one through MCP tool parameters.
+
+| Setting | Purpose |
+|---|---|
+| `CDM_ENABLE_EXTERNAL_SIGNER=1` | explicit opt-in; any other non-empty value stops startup |
+| `CDM_EXTERNAL_SIGNER_URL` | `http://127.0.0.1[:port]`, `http://[::1][:port]` or `unix:/absolute/path` of the buyer's local signer; other hosts, `localhost` and https are refused |
+| `CDM_EXTERNAL_SIGNER_TOKEN_FILE` | bearer token file, must be absolute, a regular non-symlink file, owned by the user, mode `0600`/`0400`. **Required for loopback TCP** (`127.0.0.1` / `[::1]`); optional for a `0600` Unix socket. A configured file that is empty or invalid stops startup; authentication is never silently disabled |
+| `CDM_EXTERNAL_SIGNER_TIMEOUT_MS` | optional signer timeout, 100 to 30000 ms (default 10000) |
+| `CDM_SPEND_LEDGER_FILE` | absolute path to the buyer's private durable spend ledger, inside a `0700` directory owned by the user. It must already exist: create it once with `node src/external-signer.mjs --init-ledger <path>`. A missing ledger stops startup and is never recreated automatically |
+| `CDM_MAX_TOTAL_MICRO_USD` | persistent total spend cap in micro-USD ($0.01 = 10000) |
+| `CDM_MAX_ATTEMPTS` | persistent cap on signing attempts |
+| `CDM_TRUSTED_KEYS_FILE` | trusted issuer public key snapshot, private file rules as above |
+| `CDM_DIRECT_PAYTO`, `CDM_STRIPE_PAYTO` | independently verified recipient pins for both rails |
+
+Fail-closed behavior: a missing, invalid, symlinked or group/world-accessible setting stops startup. For each `cdm_issue_evidence` call the ledger atomically reserves one cent and records the `intent_id` and a persistent `operation_id`. The `operation_id` is SHA-256 over the canonical JSON of `{ rail, kind, sha256, parent_record_sha256s }`, so it stays the same when a fresh quote produces a new `intent_id`. A repeated `intent_id`, or a repeated `operation_id` whose earlier attempt was signed or is still reserved, is refused even after a restart, until the buyer reconciles it. An operation is freed only when its reservation was released before any payment was sent. The caps hold across restarts. `cdm_issue_evidence` still takes only `intent_id`, so `src/server.mjs` and `src/commerce.mjs` are unchanged. The MCP then sends `POST /authorize-and-sign` to the local signer with the prepared intent. It never follows redirects, enforces the timeout, and caps the response at 64 KiB. The request includes `operation_id`, `sha256` and `parent_record_sha256s`. The response must be `authorized: true` and echo the exact `intent_id`, `operation_id`, `rail`, `pay_to`, `amount`, `network` and `asset`, and its payment payload must carry the exact prepared terms and pinned recipient. Anything else is rejected before any payment is sent, and a reservation that was never submitted is released. Once a payment is sent, the signed authorization stays in the private ledger for recovery and is never released or retried automatically.
+
+A turnkey reference signer and host integration are in [examples/external-signer](examples/external-signer/README.md). The merchant's existing 10% minimum estimated margin gate is unchanged and still enforced by the live catalog checks.
+
 ## Handoff
 
 A signs and issues evidence after approval; B verifies artifact bytes and independently trusted issuer signature; B signs local custody with A, then forwards unchanged to C or preserves a changed digest. C can verify and append its own acknowledgment for free. Use the pinned local custody implementation or the public reference after review. Custody keys stay controlled by the participating agents. Signature and digest match do not prove authorship, real-world execution, correctness, settlement rights, identity or compliance. A linked parent needs separate verification. A pinned independent chain tip is needed to detect truncation.
