@@ -1,6 +1,6 @@
 # @certifieddata/mcp-server
 
-[![CertifiedData MCP server](https://mcprush.com/badge/certifieddata-mcp/card.svg)](https://mcprush.com/to/certifieddata-mcp?ref=badge)
+[![CertifiedData MCP server](https://mcprush.com/badge/certifieddata-mcp/card.svg)](https://mcprush.com/to/certifieddata-mcp?ref=badge) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/github-com-certifieddata-certifieddata-agent-commerce-public-tree-main-packages-mcp-server)
 
 A stdio [Model Context Protocol](https://modelcontextprotocol.io) server for [CertifiedData](https://certifieddata.io). It lets Claude Desktop, Claude Code, Cursor and any other MCP client verify CertifiedData certificates and receipts, certify provenance manifests, browse certified datasets, and run policy-gated agent purchases.
 

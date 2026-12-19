@@ -1,5 +1,7 @@
 # CertifiedData Agent Commerce — Public SDK & Contract
 
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/github-com-certifieddata-certifieddata-agent-commerce-public-tree-main-packages-mcp-server)
+
 ![Image](https://github.com/user-attachments/assets/beba80f4-0c21-4952-a547-de6e038c9629)
 
 AI agents can complete policy-governed payments. Each successful capture returns an inline signed receipt, and that receipt is independently verifiable with Ed25519 + SHA-256 — no dashboard or private console required.
