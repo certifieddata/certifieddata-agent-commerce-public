@@ -1,14 +1,14 @@
 {
-  "run_id": "2026-12-19T09-19-57Z-stripe-50469900968",
+  "run_id": "2026-12-20T09-19-23Z-stripe-50606637401",
   "rail": "stripe_mpp",
-  "started_at": "2026-12-19T09:19:57.970Z",
-  "finished_at": "2026-12-19T09:19:59.749Z",
+  "started_at": "2026-12-20T09:19:23.207Z",
+  "finished_at": "2026-12-20T09:19:25.121Z",
   "mode": "dry_run",
   "overall": "dry_run_pass",
   "product": {
-    "slug": "synthetic-sports-predictions-dataset-v1",
-    "title": "Synthetic Sports Predictions and Outcomes (100k rows)",
-    "url": "https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1"
+    "slug": "synthetic-login-risk-dataset-v1",
+    "title": "Synthetic Login Risk Events (100k rows)",
+    "url": "https://certifieddata.io/artifacts/synthetic-login-risk-dataset-v1"
   },
   "dataset": null,
   "amount_usd": null,
@@ -27,11 +27,11 @@
     "skipped": 6
   },
   "files": {
-    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-19T09-19-57Z-stripe-50469900968/result.json",
-    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-19T09-19-57Z-stripe-50469900968/report.html"
+    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T09-19-23Z-stripe-50606637401/result.json",
+    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T09-19-23Z-stripe-50606637401/report.html"
   },
-  "result_sha256": "32fcb11c0300c121800411601572b1342e653744fd8af54858ecc7b81170f6ae",
-  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50469900968",
-  "prev_entry_sha256": "0f40a952ff03a2d65adc1c67d1f4ac74817eadf62029863a8d0bdf99014e6091",
-  "entry_sha256": "a7849799ff4c73b5d2581b63018839c12baa5960b116e5991d0ee8baff35c465"
+  "result_sha256": "137e1faad00b58ce71dbad7c63efb5b4b432ac7912608b50f25a7996c68143ac",
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50606637401",
+  "prev_entry_sha256": "c91a61af89bf6ce96d8e6eb7728d95a452baef4ba13e3a2a18bc9ef53c55d5ea",
+  "entry_sha256": "fa60d005ec5c9ab8c813454a8a3f79342b30735f7180460d6628d254dd839658"
 }
