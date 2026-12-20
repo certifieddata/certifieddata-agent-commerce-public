@@ -1,0 +1,100 @@
+{
+  "product": {
+    "kind": "x402_dataset_preview",
+    "dataset_slug": "synthetic-login-risk-dataset-v1",
+    "dataset_title": "Synthetic Login Risk Events (100k rows)",
+    "product_url": "https://certifieddata.io/artifacts/synthetic-login-risk-dataset-v1",
+    "note": "This preview is the dataset's free 1,000-row sample (also free at https://certifieddata.io/api/marketplace/sample/synthetic-login-risk-dataset-v1). The $0.05 pays for the machine-payable path and the signed record and receipt. The full dataset is sold at the product page (commercial license $49)."
+  },
+  "receipt": {
+    "receipt_id": "x402-rcpt-58f4a3a81916ea3671ae915b390f78a6",
+    "timestamp": "2026-12-20T15:31:38.906Z",
+    "record_hash": "sha256:63bf87e0b944614e7205f3178552f4d13a5f7cad2121f35648a392f017f3d485",
+    "signature": "Abof5svT+Iib3CyO8+jfnw33e1nman97Yago2cmQPO43dU/fcQ6H2atODHXKRjHtdgQEdmKS7FNfCgeIP8CyBw==",
+    "canonical_payload": "{\"action\":\"agent_commerce.x402_dataset_preview.synthetic-login-risk-dataset-v1\",\"amount\":{\"chain\":\"base\",\"currency\":\"USDC\",\"value\":\"0.05\"},\"delivered\":{\"cdr\":{\"assurance_level\":\"generated\",\"extension\":\"certified-dataset-record\",\"extension_version\":\"1\",\"issuer_keys_url\":\"https://certifieddata.io/.well-known/signing-keys.json\",\"manifest_sha256\":\"sha256:65bff42e9a36e117dfa5ab03b9c5bc5df23b3c9d8523e65135f0c29418997ce0\",\"record_id\":\"26c2c81a-24a4-4859-8f13-ce5fb672ba6e\",\"record_sha256\":\"sha256:468525898007764703ca05cd929f52b7949c1029880eb0d1c3abe5a5417dc973\"}},\"issuer\":\"CertifiedData.io\",\"payee_identity\":{\"controller_uri\":\"https://certifieddata.io\",\"handle\":\"@certifieddata\",\"identity_uri\":\"https://certifieddata.cloudflare.pay\",\"payment_status\":\"not_yet_available\",\"provider\":\"cloudflare_wallets\",\"registration_status\":\"reserved\"},\"product\":{\"dataset_slug\":\"synthetic-login-risk-dataset-v1\",\"dataset_title\":\"Synthetic Login Risk Events (100k rows)\",\"file\":\"dataset.zip\",\"kind\":\"x402_dataset_preview\",\"product_url\":\"https://certifieddata.io/artifacts/synthetic-login-risk-dataset-v1\",\"rows\":1000},\"rail\":\"usdc_base\",\"real_funds\":true,\"receipt_id\":\"x402-rcpt-58f4a3a81916ea3671ae915b390f78a6\",\"schema_version\":\"agent_commerce_x402_receipt.v1\",\"settlement\":{\"mode\":\"live\",\"network\":\"eip155:8453\",\"payer\":\"0xECa67064954883d373A36c2083dcA3c101896Cd9\",\"payment_header_hash\":\"sha256:f864f4b0a08a9656568b52d3a7e467b6be17dfeaf6c21a24194b7cd66b2f8d7c\",\"protocol\":\"x402\",\"provider\":\"coinbase\",\"settlement_reference\":\"0x29054063e4c07b93eb17950a391f433ba67dc587f8ff21213294de967db1d208\",\"testnet\":false,\"verified_at\":\"2026-12-20T15:31:38.906Z\"},\"timestamp\":\"2026-12-20T15:31:38.906Z\"}",
+    "signature_alg": "Ed25519",
+    "key_id": "ed25519-prod-2025-02"
+  },
+  "payment": {
+    "protocol": "x402",
+    "provider": "coinbase",
+    "action": "agent_commerce.x402_dataset_preview.synthetic-login-risk-dataset-v1",
+    "amount_usd": "0.05",
+    "rail": "usdc_base",
+    "chain": "base",
+    "asset": "USDC",
+    "settlement_reference": "0x29054063e4c07b93eb17950a391f433ba67dc587f8ff21213294de967db1d208",
+    "mode": "live",
+    "payee_identity": {
+      "provider": "cloudflare_wallets",
+      "handle": "@certifieddata",
+      "identity_uri": "https://certifieddata.cloudflare.pay",
+      "controller_uri": "https://certifieddata.io",
+      "registration_status": "reserved",
+      "payment_status": "not_yet_available"
+    },
+    "network": "eip155:8453",
+    "testnet": false
+  },
+  "cdr_record": {
+    "schema_version": "certifieddata.cdr.envelope.v1",
+    "payload": {
+      "schema_version": "certifieddata.cdr.v1",
+      "record_id": "26c2c81a-24a4-4859-8f13-ce5fb672ba6e",
+      "issued_at": "2026-12-13T19:57:02Z",
+      "issuer": {
+        "name": "CertifiedData.io",
+        "keys_url": "https://certifieddata.io/.well-known/signing-keys.json"
+      },
+      "assurance_level": "generated",
+      "dataset": {
+        "name": "synthetic-login-risk-dataset-v1",
+        "version": "sha256-5bb37aff8d3b",
+        "description": "The free 1,000-row sample of Synthetic Login Risk Events (100k rows). Synthetic sign-in attempts with sign-in method, device type, new-device flag, IP country and reputation, recent failed attempts, travel speed, a risk score, the outcome and an account-takeover label, plus the accounts they belong to. No real users, IP addresses or credentials. Useful for testing login risk rules and account-takeover detection pipelines. Contents, measured from the file: accounts.csv (1,000 rows; columns: account_id, account_type, mfa_enrolled, home_country); login_events.csv (1,000 rows; columns: event_id, account_id, occurred_at, auth_method, device_type, new_device, ip_country, ip_reputation, failed_attempts_last_hour, travel_speed_kmh, risk_score, outcome, is_account_takeover).",
+        "publisher": "CertifiedData.io",
+        "synthetic": true,
+        "canonical_url": "https://certifieddata.io/datasets/synthetic-login-risk-dataset-v1"
+      },
+      "files": [
+        {
+          "path": "dataset.zip",
+          "sha256": "5bb37aff8d3b4c127b5bbfe8f2dae5df0ac513934d0d8423882972e4096ec845",
+          "size_bytes": 58708,
+          "media_type": "application/zip"
+        }
+      ],
+      "manifest_sha256": "65bff42e9a36e117dfa5ab03b9c5bc5df23b3c9d8523e65135f0c29418997ce0",
+      "origin": {
+        "kind": "generated",
+        "method": "Template-based synthetic data generator. No AI model calls and no records of real people as input.",
+        "tool": "lightengine/login_risk_events"
+      },
+      "privacy": {
+        "real_personal_data_used": false
+      },
+      "attests": [
+        "The file listed here had this exact SHA-256 hash and size when this record was signed.",
+        "CertifiedData's own generator produced the data in this file with the method named in origin."
+      ],
+      "does_not_attest": [
+        "That the data is accurate, representative or fit for any purpose.",
+        "That the data is free of bias.",
+        "That anyone complies with any law or standard because of this record."
+      ],
+      "verify_url": "https://certifieddata.io/verify/803667af-fbfb-4835-ba24-e6c533c8a661"
+    },
+    "signatures": [
+      {
+        "alg": "Ed25519",
+        "key_id": "ed25519-prod-2025-02",
+        "value": "JhsxETBdQZ3f0iN2ieOLEQZOSdEUcr0vYwfiNQWzjHMx4Jkpsmf97v3Zy-zHAs6xSjTl4SP6IYP1YWpzloSGBA"
+      }
+    ]
+  },
+  "public_keys_url": "https://certifieddata.io/.well-known/signing-keys.json",
+  "verify": {
+    "dataset": "Decode dataset.files[0].content and save it as dataset.zip; save cdr as record.cdr.json; save https://certifieddata.io/.well-known/signing-keys.json as signing-keys.json. Then run: npx -p @certifieddata/verify cdr-verify record.cdr.json --dir . --keys signing-keys.json --offline. Expect VALID.",
+    "receipt": "Verify the Ed25519 signature over receipt.canonical_payload with the key named by receipt.key_id in https://certifieddata.io/.well-known/signing-keys.json, then check that delivered.cdr.record_sha256 equals cdr_record_sha256.",
+    "limits": "Evidence of file integrity and of how CertifiedData generated the file. Not a quality audit, a compliance determination or legal advice; see cdr.payload.does_not_attest."
+  }
+}

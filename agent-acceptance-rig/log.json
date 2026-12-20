@@ -1,10 +1,319 @@
 {
   "schema": "certifieddata.agent-acceptance-rig.log.v1",
   "framing": "Internal self-test run by CertifiedData against its own live endpoint, with its own test wallet. It is not independent adoption, not a customer purchase, and not a Transaction Zero or Standard Zero milestone.",
-  "generated_at": "2026-12-20T09:19:25.121Z",
+  "generated_at": "2026-12-20T15:32:51.017Z",
   "source_repo": "https://github.com/certifieddata/certifieddata-agent-commerce-public",
   "verify_signature": "gh attestation verify runs/<run_id>/result.json --repo certifieddata/certifieddata-agent-commerce-public",
   "runs": [
+    {
+      "run_id": "2026-12-20T15-32-31Z-cdm-stripe-dataset-50644199852",
+      "rail": "cdm_stripe_stablecoin",
+      "started_at": "2026-12-20T15:32:44.796Z",
+      "finished_at": "2026-12-20T15:32:51.017Z",
+      "mode": "paid",
+      "overall": "pass",
+      "product": {
+        "slug": "cdm_micro_dataset_v1",
+        "title": "Micro Certified Dataset ($0.01 Stripe stablecoin)",
+        "url": "https://certifieddata.io/api/machine/catalog"
+      },
+      "dataset": null,
+      "amount_usd": "0.01",
+      "network": "eip155:8453",
+      "tx_hash": "0x65286c80e8d6753eebe906a5e3e5c5e1355b326a1b1e38fc1a60ac109650bd84",
+      "basescan_url": "https://basescan.org/tx/0x65286c80e8d6753eebe906a5e3e5c5e1355b326a1b1e38fc1a60ac109650bd84",
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "pass",
+      "replay": "pass",
+      "checks": {
+        "passed": 15,
+        "failed": 0,
+        "skipped": 0
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-31Z-cdm-stripe-dataset-50644199852/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-31Z-cdm-stripe-dataset-50644199852/report.html",
+        "evidence": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-31Z-cdm-stripe-dataset-50644199852/evidence.json"
+      },
+      "result_sha256": "a8ff243d95efadc20a35d346a749a536adb8d48aa5e7c242e593e800f50a2e80",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50644199852",
+      "prev_entry_sha256": "6d0daaba79dc3980bd12e016d4c4e6eb2e52868b003e15cce7c80ce33d52177f",
+      "entry_sha256": "b443d4c6a7ee22d3a5b5b46b9b5e2c0a1744bf37914ad7935e17ebd8538cc3cc"
+    },
+    {
+      "run_id": "2026-12-20T15-32-31Z-cdm-stripe-attest-50644199852",
+      "rail": "cdm_stripe_stablecoin",
+      "started_at": "2026-12-20T15:32:38.473Z",
+      "finished_at": "2026-12-20T15:32:44.791Z",
+      "mode": "paid",
+      "overall": "pass",
+      "product": {
+        "slug": "cdm_action_attestation_v1",
+        "title": "Signed Action Attestation ($0.01 Stripe stablecoin)",
+        "url": "https://certifieddata.io/api/machine/catalog"
+      },
+      "dataset": null,
+      "amount_usd": "0.01",
+      "network": "eip155:8453",
+      "tx_hash": "0xc416748a71123b638186bb4359a714e8065af9ad3c389d8ad19555791e1f4aa5",
+      "basescan_url": "https://basescan.org/tx/0xc416748a71123b638186bb4359a714e8065af9ad3c389d8ad19555791e1f4aa5",
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "pass",
+      "replay": "pass",
+      "checks": {
+        "passed": 15,
+        "failed": 0,
+        "skipped": 0
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-31Z-cdm-stripe-attest-50644199852/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-31Z-cdm-stripe-attest-50644199852/report.html",
+        "evidence": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-31Z-cdm-stripe-attest-50644199852/evidence.json"
+      },
+      "result_sha256": "1709f0b313d1129a5572b69dc15892c0a1b3584a8f1dd65df368bc54be2ed9af",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50644199852",
+      "prev_entry_sha256": "85d5cd38a885d28f3e7b37591bdb859c7b20fe47dc5801e34bb39c6336230131",
+      "entry_sha256": "6d0daaba79dc3980bd12e016d4c4e6eb2e52868b003e15cce7c80ce33d52177f"
+    },
+    {
+      "run_id": "2026-12-20T15-32-31Z-cdm-stripe-50644199852",
+      "rail": "cdm_stripe_stablecoin",
+      "started_at": "2026-12-20T15:32:31.974Z",
+      "finished_at": "2026-12-20T15:32:38.468Z",
+      "mode": "paid",
+      "overall": "pass",
+      "product": {
+        "slug": "cdm_micro_notarization_v1",
+        "title": "Signed Micro Notarization ($0.01 Stripe stablecoin)",
+        "url": "https://certifieddata.io/api/machine/catalog"
+      },
+      "dataset": null,
+      "amount_usd": "0.01",
+      "network": "eip155:8453",
+      "tx_hash": "0x4b5d4a7349039d620910c71b3726d2b32f6b24642b281633b5192738f38a2136",
+      "basescan_url": "https://basescan.org/tx/0x4b5d4a7349039d620910c71b3726d2b32f6b24642b281633b5192738f38a2136",
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "pass",
+      "replay": "pass",
+      "checks": {
+        "passed": 15,
+        "failed": 0,
+        "skipped": 0
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-31Z-cdm-stripe-50644199852/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-31Z-cdm-stripe-50644199852/report.html",
+        "evidence": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-31Z-cdm-stripe-50644199852/evidence.json"
+      },
+      "result_sha256": "06968aad1c56ee051a7ad37dc39397532b60a17b42dc9072b3880fea803fe54c",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50644199852",
+      "prev_entry_sha256": "06d68b15adf9846f45abe714b69e04915406cb6da8e68ae6a1b7507b26ca475b",
+      "entry_sha256": "85d5cd38a885d28f3e7b37591bdb859c7b20fe47dc5801e34bb39c6336230131"
+    },
+    {
+      "run_id": "2026-12-20T15-32-11Z-cdm-direct-dataset-50644199852",
+      "rail": "cdm_direct_x402",
+      "started_at": "2026-12-20T15:32:25.065Z",
+      "finished_at": "2026-12-20T15:32:31.365Z",
+      "mode": "paid",
+      "overall": "pass",
+      "product": {
+        "slug": "cdm_micro_dataset_v1",
+        "title": "Micro Certified Dataset ($0.01 direct x402)",
+        "url": "https://certifieddata.io/api/machine/catalog"
+      },
+      "dataset": null,
+      "amount_usd": "0.01",
+      "network": "eip155:8453",
+      "tx_hash": "0x796eb2d62572ccf491c814ae68bc16b360df60895f64a9ac4648f4f4543e6dcf",
+      "basescan_url": "https://basescan.org/tx/0x796eb2d62572ccf491c814ae68bc16b360df60895f64a9ac4648f4f4543e6dcf",
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "pass",
+      "replay": "pass",
+      "checks": {
+        "passed": 15,
+        "failed": 0,
+        "skipped": 0
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-11Z-cdm-direct-dataset-50644199852/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-11Z-cdm-direct-dataset-50644199852/report.html",
+        "evidence": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-11Z-cdm-direct-dataset-50644199852/evidence.json"
+      },
+      "result_sha256": "fffeeb3338731ce4a5c9eabaebeff7d56117b9c742c0f9b048a105cd54348a79",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50644199852",
+      "prev_entry_sha256": "608139aeda51617ca0640fb55f37315fe2cd0b967d2365ccba8dffca400f75ce",
+      "entry_sha256": "06d68b15adf9846f45abe714b69e04915406cb6da8e68ae6a1b7507b26ca475b"
+    },
+    {
+      "run_id": "2026-12-20T15-32-11Z-cdm-direct-attest-50644199852",
+      "rail": "cdm_direct_x402",
+      "started_at": "2026-12-20T15:32:18.460Z",
+      "finished_at": "2026-12-20T15:32:25.061Z",
+      "mode": "paid",
+      "overall": "pass",
+      "product": {
+        "slug": "cdm_action_attestation_v1",
+        "title": "Signed Action Attestation ($0.01 direct x402)",
+        "url": "https://certifieddata.io/api/machine/catalog"
+      },
+      "dataset": null,
+      "amount_usd": "0.01",
+      "network": "eip155:8453",
+      "tx_hash": "0x243f923bfbb2b8ece13f170ded9123eb50205128f0e46d939e38e598fc2bd698",
+      "basescan_url": "https://basescan.org/tx/0x243f923bfbb2b8ece13f170ded9123eb50205128f0e46d939e38e598fc2bd698",
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "pass",
+      "replay": "pass",
+      "checks": {
+        "passed": 15,
+        "failed": 0,
+        "skipped": 0
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-11Z-cdm-direct-attest-50644199852/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-11Z-cdm-direct-attest-50644199852/report.html",
+        "evidence": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-11Z-cdm-direct-attest-50644199852/evidence.json"
+      },
+      "result_sha256": "06de5707ae05b877666efe0270c4968604705eeacdf841f572479ef4dd27247c",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50644199852",
+      "prev_entry_sha256": "cdc444ea3381d0c2e56a60a5df26037d598ff8a23d98c6414342cfb02a42bf89",
+      "entry_sha256": "608139aeda51617ca0640fb55f37315fe2cd0b967d2365ccba8dffca400f75ce"
+    },
+    {
+      "run_id": "2026-12-20T15-32-11Z-cdm-direct-50644199852",
+      "rail": "cdm_direct_x402",
+      "started_at": "2026-12-20T15:32:11.741Z",
+      "finished_at": "2026-12-20T15:32:18.454Z",
+      "mode": "paid",
+      "overall": "pass",
+      "product": {
+        "slug": "cdm_micro_notarization_v1",
+        "title": "Signed Micro Notarization ($0.01 direct x402)",
+        "url": "https://certifieddata.io/api/machine/catalog"
+      },
+      "dataset": null,
+      "amount_usd": "0.01",
+      "network": "eip155:8453",
+      "tx_hash": "0x01b659535e8f5c67a3fadfc959f959216e08791a4e73725bad839c5d79ed5558",
+      "basescan_url": "https://basescan.org/tx/0x01b659535e8f5c67a3fadfc959f959216e08791a4e73725bad839c5d79ed5558",
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "pass",
+      "replay": "pass",
+      "checks": {
+        "passed": 15,
+        "failed": 0,
+        "skipped": 0
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-11Z-cdm-direct-50644199852/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-11Z-cdm-direct-50644199852/report.html",
+        "evidence": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-11Z-cdm-direct-50644199852/evidence.json"
+      },
+      "result_sha256": "ebd9f750f420eb523c9361ea9a3940fdba07c8d138d85e97e6389f51730f5493",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50644199852",
+      "prev_entry_sha256": "33a294a68ba0fcb783f790e5adb91a8999f0eebc40f0ab38a2c858319d634f1e",
+      "entry_sha256": "cdc444ea3381d0c2e56a60a5df26037d598ff8a23d98c6414342cfb02a42bf89"
+    },
+    {
+      "run_id": "2026-12-20T15-32-10Z-stripe-50644199852",
+      "rail": "stripe_mpp",
+      "started_at": "2026-12-20T15:32:10.453Z",
+      "finished_at": "2026-12-20T15:32:11.136Z",
+      "mode": "dry_run",
+      "overall": "dry_run_pass",
+      "product": {
+        "slug": "synthetic-login-risk-dataset-v1",
+        "title": "Synthetic Login Risk Events (100k rows)",
+        "url": "https://certifieddata.io/artifacts/synthetic-login-risk-dataset-v1"
+      },
+      "dataset": null,
+      "amount_usd": null,
+      "network": null,
+      "tx_hash": null,
+      "basescan_url": null,
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "not run (Stripe live)",
+      "replay": "not run",
+      "checks": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 6
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-10Z-stripe-50644199852/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-32-10Z-stripe-50644199852/report.html"
+      },
+      "result_sha256": "a410c16aa471728b9bec3a4bd4f85c3be2c0eb2b37697449839f91c4b719b472",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50644199852",
+      "prev_entry_sha256": "7baabfece3bd2e61bb21be3dd29b6d1308a23f029b1982306bdf44b8aa5e32df",
+      "entry_sha256": "33a294a68ba0fcb783f790e5adb91a8999f0eebc40f0ab38a2c858319d634f1e"
+    },
+    {
+      "run_id": "2026-12-20T15-31-37Z-50644199852",
+      "rail": "x402_base",
+      "started_at": "2026-12-20T15:31:37.065Z",
+      "finished_at": "2026-12-20T15:31:46.586Z",
+      "mode": "paid",
+      "overall": "pass",
+      "product": {
+        "slug": "synthetic-login-risk-dataset-v1",
+        "title": "Synthetic Login Risk Events (100k rows)",
+        "url": "https://certifieddata.io/artifacts/synthetic-login-risk-dataset-v1"
+      },
+      "dataset": {
+        "name": "synthetic-login-risk-dataset-v1",
+        "version": "sha256-5bb37aff8d3b"
+      },
+      "amount_usd": "0.05",
+      "network": "eip155:8453",
+      "tx_hash": "0x29054063e4c07b93eb17950a391f433ba67dc587f8ff21213294de967db1d208",
+      "basescan_url": "https://basescan.org/tx/0x29054063e4c07b93eb17950a391f433ba67dc587f8ff21213294de967db1d208",
+      "receipt_id": "x402-rcpt-58f4a3a81916ea3671ae915b390f78a6",
+      "buyer_receipt_id": "x402-rcpt-58f4a3a81916ea3671ae915b390f78a6",
+      "cdr_record_id": "26c2c81a-24a4-4859-8f13-ce5fb672ba6e",
+      "cdr_record_sha256": "468525898007764703ca05cd929f52b7949c1029880eb0d1c3abe5a5417dc973",
+      "verification": "VALID",
+      "replay": "same delivery, no second charge",
+      "checks": {
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-31-37Z-50644199852/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-31-37Z-50644199852/report.html",
+        "cast": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-31-37Z-50644199852/terminal.cast",
+        "video_mp4": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-31-37Z-50644199852/run.mp4",
+        "video_gif": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-31-37Z-50644199852/run.gif",
+        "receipt": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T15-31-37Z-50644199852/receipt.json"
+      },
+      "result_sha256": "7095d6ab957efc95318982c33a72cda824f588a5879b176ed4ff52de23327374",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50644199852",
+      "prev_entry_sha256": "fa60d005ec5c9ab8c813454a8a3f79342b30735f7180460d6628d254dd839658",
+      "entry_sha256": "7baabfece3bd2e61bb21be3dd29b6d1308a23f029b1982306bdf44b8aa5e32df"
+    },
     {
       "run_id": "2026-12-20T09-19-23Z-stripe-50606637401",
       "rail": "stripe_mpp",

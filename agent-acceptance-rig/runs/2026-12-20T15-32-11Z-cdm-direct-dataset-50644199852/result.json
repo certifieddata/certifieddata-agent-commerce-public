@@ -1,0 +1,141 @@
+{
+  "schema": "certifieddata.agent-acceptance-rig.result.v1",
+  "run_id": "2026-12-20T15-32-11Z-cdm-direct-dataset-50644199852",
+  "rail": "cdm_direct_x402",
+  "internal_self_test": true,
+  "framing": "Internal self-test run by CertifiedData against its own live endpoint, with its own test wallet. It is not independent adoption, not a customer purchase, and not a Transaction Zero or Standard Zero milestone.",
+  "started_at": "2026-12-20T15:32:25.065Z",
+  "finished_at": "2026-12-20T15:32:31.365Z",
+  "mode": "paid",
+  "endpoint": "GET https://certifieddata.io/api/cdm/dataset",
+  "product": {
+    "slug": "cdm_micro_dataset_v1",
+    "title": "Micro Certified Dataset ($0.01 direct x402)",
+    "url": "https://certifieddata.io/api/machine/catalog"
+  },
+  "expected": {
+    "network": "eip155:8453",
+    "amount_atomic": "10000",
+    "merchant": "compared against a secret; not published by the rig"
+  },
+  "summary": {
+    "overall": "pass",
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "rail": "cdm_direct_x402",
+    "product": {
+      "slug": "cdm_micro_dataset_v1",
+      "title": "Micro Certified Dataset ($0.01 direct x402)",
+      "url": "https://certifieddata.io/api/machine/catalog"
+    },
+    "dataset": null,
+    "amount_usd": "0.01",
+    "network": "eip155:8453",
+    "tx_hash": "0x796eb2d62572ccf491c814ae68bc16b360df60895f64a9ac4648f4f4543e6dcf",
+    "receipt_id": null,
+    "buyer_receipt_id": null,
+    "cdr_record_id": null,
+    "cdr_record_sha256": null,
+    "verification": "pass",
+    "replay": "pass"
+  },
+  "checks": [
+    {
+      "id": "cdm.catalog",
+      "name": "Machine catalog lists Micro Certified Dataset at $0.01 direct x402",
+      "status": "pass",
+      "detail": "price 0.01"
+    },
+    {
+      "id": "cdm.challenge",
+      "name": "Unpaid request gets HTTP 402",
+      "status": "pass",
+      "detail": "HTTP 402 payment_required"
+    },
+    {
+      "id": "cdm.challenge.version",
+      "name": "x402 version 2, one way to pay",
+      "status": "pass",
+      "detail": "x402Version 2, 1 option(s)"
+    },
+    {
+      "id": "cdm.challenge.network",
+      "name": "Scheme exact on Base mainnet",
+      "status": "pass",
+      "detail": "exact eip155:8453"
+    },
+    {
+      "id": "cdm.challenge.amount",
+      "name": "Price is exactly 10000 atomic USDC ($0.01 direct x402)",
+      "status": "pass",
+      "detail": "amount 10000"
+    },
+    {
+      "id": "cdm.challenge.asset",
+      "name": "Asset is native USDC on Base",
+      "status": "pass",
+      "detail": "checked"
+    },
+    {
+      "id": "cdm.challenge.payto",
+      "name": "payTo is the expected recipient for this rail",
+      "status": "pass",
+      "detail": "matches the configured recipient"
+    },
+    {
+      "id": "cdm.verifier.pin",
+      "name": "Local verifier bytes match the reviewed SHA-256 pin",
+      "status": "pass",
+      "detail": "pin matched"
+    },
+    {
+      "id": "cdm.payment.settled",
+      "name": "Payment settled and the Micro Certified Dataset was delivered",
+      "status": "pass",
+      "detail": "HTTP 200 with a settlement transaction"
+    },
+    {
+      "id": "cdm.onchain.transfer",
+      "name": "Exactly $0.01 USDC moved onchain, payer to recipient",
+      "status": "pass",
+      "detail": "1 USDC transfer(s); matching 1"
+    },
+    {
+      "id": "cdm.delivery",
+      "name": "Delivery is the Micro Certified Dataset for the expected digest, at $0.01 direct x402",
+      "status": "pass",
+      "detail": "product cdm_micro_dataset_v1, kind generated_dataset, subject matches true, amount 0.01, dataset bytes match true, dataset sha256 matches true"
+    },
+    {
+      "id": "cdm.evidence.offline",
+      "name": "Delivered evidence verifies OFFLINE with pinned public verify.mjs",
+      "status": "pass",
+      "detail": "verified true, key cdm-evidence-ed25519-2026-12"
+    },
+    {
+      "id": "cdm.payment.replay",
+      "name": "Replaying the identical payment redelivers the same evidence with no second charge",
+      "status": "pass",
+      "detail": "HTTP 200, replayed=true, same evidence=true"
+    },
+    {
+      "id": "cdm.onchain.no_second_charge",
+      "name": "Payer balance went down by exactly the price across pay and replay",
+      "status": "pass",
+      "detail": "spent 10000 atomic"
+    },
+    {
+      "id": "cdm.client.limits",
+      "name": "Client signed at most one authorization, capped at $0.01",
+      "status": "pass",
+      "detail": "1 authorization(s)"
+    }
+  ],
+  "tools": {
+    "verifier": "vendored public evidence verifier sha256:054f9fa069b8870357323653107b8f11ba9d5c6c4791b4ed08f2b4e243384575",
+    "x402": "@x402/core + @x402/evm",
+    "node": "v20.20.2"
+  },
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50644199852"
+}
