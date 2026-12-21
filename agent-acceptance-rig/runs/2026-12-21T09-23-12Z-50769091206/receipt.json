@@ -1,0 +1,100 @@
+{
+  "product": {
+    "kind": "x402_dataset_preview",
+    "dataset_slug": "synthetic-call-leads-dataset-v1",
+    "dataset_title": "Synthetic Inbound Call Leads (50k rows)",
+    "product_url": "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1",
+    "note": "This preview is the dataset's free 1,000-row sample (also free at https://certifieddata.io/api/marketplace/sample/synthetic-call-leads-dataset-v1). The $0.05 pays for the machine-payable path and the signed record and receipt. The full dataset is sold at the product page (commercial license $49)."
+  },
+  "receipt": {
+    "receipt_id": "x402-rcpt-52b1ef52e5bc25274cdc01e42b2b7ab1",
+    "timestamp": "2026-12-21T09:23:14.682Z",
+    "record_hash": "sha256:adf9e053aef7e3a7c5eda9bf42d2cf9e30fc3a7d0eb7179502d9ac0a9aca2256",
+    "signature": "6T1R830nxXOT0iFFvdPlfzaUKTl/8Q+J7k58N1p91FxfjCQKGMSs92sCIuEmnGnm/0iTMx4LBqPSoNjTRPyiCA==",
+    "canonical_payload": "{\"action\":\"agent_commerce.x402_dataset_preview.synthetic-call-leads-dataset-v1\",\"amount\":{\"chain\":\"base\",\"currency\":\"USDC\",\"value\":\"0.05\"},\"delivered\":{\"cdr\":{\"assurance_level\":\"generated\",\"extension\":\"certified-dataset-record\",\"extension_version\":\"1\",\"issuer_keys_url\":\"https://certifieddata.io/.well-known/signing-keys.json\",\"manifest_sha256\":\"sha256:6b6d4a4414de36f953d0edf86644f619f1962fc4a575842ca46d00cfdb81ebee\",\"record_id\":\"bb0a50ae-292f-4c82-96d7-4da07b1cbc51\",\"record_sha256\":\"sha256:693e065eaa63212107e5131b26c4e67e62517db0a007f7005002fa07e86a73ab\"}},\"issuer\":\"CertifiedData.io\",\"payee_identity\":{\"controller_uri\":\"https://certifieddata.io\",\"handle\":\"@certifieddata\",\"identity_uri\":\"https://certifieddata.cloudflare.pay\",\"payment_status\":\"not_yet_available\",\"provider\":\"cloudflare_wallets\",\"registration_status\":\"reserved\"},\"product\":{\"dataset_slug\":\"synthetic-call-leads-dataset-v1\",\"dataset_title\":\"Synthetic Inbound Call Leads (50k rows)\",\"file\":\"dataset.zip\",\"kind\":\"x402_dataset_preview\",\"product_url\":\"https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1\",\"rows\":1000},\"rail\":\"usdc_base\",\"real_funds\":true,\"receipt_id\":\"x402-rcpt-52b1ef52e5bc25274cdc01e42b2b7ab1\",\"schema_version\":\"agent_commerce_x402_receipt.v1\",\"settlement\":{\"mode\":\"live\",\"network\":\"eip155:8453\",\"payer\":\"0xECa67064954883d373A36c2083dcA3c101896Cd9\",\"payment_header_hash\":\"sha256:458b78d9262782fa3e905a7afc2f5232776eb38a7e0900232fecd8a7070d5640\",\"protocol\":\"x402\",\"provider\":\"coinbase\",\"settlement_reference\":\"0x85ce6b4ba6f46af3d9b0039a5dc1c0605819fcea9295be5c6420f2a45a15dc1b\",\"testnet\":false,\"verified_at\":\"2026-12-21T09:23:14.682Z\"},\"timestamp\":\"2026-12-21T09:23:14.682Z\"}",
+    "signature_alg": "Ed25519",
+    "key_id": "ed25519-prod-2025-02"
+  },
+  "payment": {
+    "protocol": "x402",
+    "provider": "coinbase",
+    "action": "agent_commerce.x402_dataset_preview.synthetic-call-leads-dataset-v1",
+    "amount_usd": "0.05",
+    "rail": "usdc_base",
+    "chain": "base",
+    "asset": "USDC",
+    "settlement_reference": "0x85ce6b4ba6f46af3d9b0039a5dc1c0605819fcea9295be5c6420f2a45a15dc1b",
+    "mode": "live",
+    "payee_identity": {
+      "provider": "cloudflare_wallets",
+      "handle": "@certifieddata",
+      "identity_uri": "https://certifieddata.cloudflare.pay",
+      "controller_uri": "https://certifieddata.io",
+      "registration_status": "reserved",
+      "payment_status": "not_yet_available"
+    },
+    "network": "eip155:8453",
+    "testnet": false
+  },
+  "cdr_record": {
+    "schema_version": "certifieddata.cdr.envelope.v1",
+    "payload": {
+      "schema_version": "certifieddata.cdr.v1",
+      "record_id": "bb0a50ae-292f-4c82-96d7-4da07b1cbc51",
+      "issued_at": "2026-12-13T19:56:57Z",
+      "issuer": {
+        "name": "CertifiedData.io",
+        "keys_url": "https://certifieddata.io/.well-known/signing-keys.json"
+      },
+      "assurance_level": "generated",
+      "dataset": {
+        "name": "synthetic-call-leads-dataset-v1",
+        "version": "sha256-77b6200e98e1",
+        "description": "The free 1,000-row sample of Synthetic Inbound Call Leads (50k rows). Synthetic inbound calls to local service businesses (HVAC, plumbing, roofing, legal, dental and more) with the campaign and channel behind each call, duration, answered flag, caller intent, a lead score, a qualified flag and whether an appointment was booked. No phone numbers or real callers. Useful for building and testing call-tracking pipelines, lead scoring code and cost-per-lead dashboards. Contents, measured from the file: calls.csv (1,000 rows; columns: call_id, campaign_id, started_at, duration_seconds, answered, caller_intent, lead_score, qualified, appointment_booked); campaigns.csv (1,000 rows; columns: campaign_id, channel, vertical, region, cost_per_call_usd).",
+        "publisher": "CertifiedData.io",
+        "synthetic": true,
+        "canonical_url": "https://certifieddata.io/datasets/synthetic-call-leads-dataset-v1"
+      },
+      "files": [
+        {
+          "path": "dataset.zip",
+          "sha256": "77b6200e98e1946d92a555399868ce6c8c7193893d10e6264932adab648cf3f5",
+          "size_bytes": 60363,
+          "media_type": "application/zip"
+        }
+      ],
+      "manifest_sha256": "6b6d4a4414de36f953d0edf86644f619f1962fc4a575842ca46d00cfdb81ebee",
+      "origin": {
+        "kind": "generated",
+        "method": "Template-based synthetic data generator. No AI model calls and no records of real people as input.",
+        "tool": "lightengine/inbound_call_leads"
+      },
+      "privacy": {
+        "real_personal_data_used": false
+      },
+      "attests": [
+        "The file listed here had this exact SHA-256 hash and size when this record was signed.",
+        "CertifiedData's own generator produced the data in this file with the method named in origin."
+      ],
+      "does_not_attest": [
+        "That the data is accurate, representative or fit for any purpose.",
+        "That the data is free of bias.",
+        "That anyone complies with any law or standard because of this record."
+      ],
+      "verify_url": "https://certifieddata.io/verify/76ec5ac3-b7e0-46ea-81f1-30396f1e979f"
+    },
+    "signatures": [
+      {
+        "alg": "Ed25519",
+        "key_id": "ed25519-prod-2025-02",
+        "value": "KDrYjsVf-PTftw0gvgP_kMNgSMgc19xRx8GdxRzo6U4efSNZZjitIfQjd6qZ2yAv36EGNGNpaG8TMdQMraNMDA"
+      }
+    ]
+  },
+  "public_keys_url": "https://certifieddata.io/.well-known/signing-keys.json",
+  "verify": {
+    "dataset": "Decode dataset.files[0].content and save it as dataset.zip; save cdr as record.cdr.json; save https://certifieddata.io/.well-known/signing-keys.json as signing-keys.json. Then run: npx -p @certifieddata/verify cdr-verify record.cdr.json --dir . --keys signing-keys.json --offline. Expect VALID.",
+    "receipt": "Verify the Ed25519 signature over receipt.canonical_payload with the key named by receipt.key_id in https://certifieddata.io/.well-known/signing-keys.json, then check that delivered.cdr.record_sha256 equals cdr_record_sha256.",
+    "limits": "Evidence of file integrity and of how CertifiedData generated the file. Not a quality audit, a compliance determination or legal advice; see cdr.payload.does_not_attest."
+  }
+}

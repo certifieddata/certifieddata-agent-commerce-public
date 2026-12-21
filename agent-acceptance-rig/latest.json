@@ -1,38 +1,37 @@
 {
-  "run_id": "2026-12-20T16-07-42Z-cdm-stripe-evidence-50647978756",
-  "rail": "cdm_stripe_stablecoin",
-  "started_at": "2026-12-20T16:07:42.708Z",
-  "finished_at": "2026-12-20T16:07:48.885Z",
-  "mode": "paid",
-  "overall": "pass",
+  "run_id": "2026-12-21T09-23-46Z-stripe-50769091206",
+  "rail": "stripe_mpp",
+  "started_at": "2026-12-21T09:23:46.071Z",
+  "finished_at": "2026-12-21T09:23:46.706Z",
+  "mode": "dry_run",
+  "overall": "dry_run_pass",
   "product": {
-    "slug": "cdm_action_attestation_v1",
-    "title": "Portable Consequential Evidence ($0.01 Stripe stablecoin)",
-    "url": "https://certifieddata.io/api/machine/catalog"
+    "slug": "synthetic-call-leads-dataset-v1",
+    "title": "Synthetic Inbound Call Leads (50k rows)",
+    "url": "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1"
   },
   "dataset": null,
-  "amount_usd": "0.01",
-  "network": "eip155:8453",
-  "tx_hash": "0x65af131cb2bb969b33ad9beb4e6fbd5013e168e1adca3c6b05c4104e6ac916e6",
-  "basescan_url": "https://basescan.org/tx/0x65af131cb2bb969b33ad9beb4e6fbd5013e168e1adca3c6b05c4104e6ac916e6",
+  "amount_usd": null,
+  "network": null,
+  "tx_hash": null,
+  "basescan_url": null,
   "receipt_id": null,
   "buyer_receipt_id": null,
   "cdr_record_id": null,
   "cdr_record_sha256": null,
-  "verification": "pass",
-  "replay": "pass",
+  "verification": "not run (Stripe live)",
+  "replay": "not run",
   "checks": {
-    "passed": 15,
+    "passed": 5,
     "failed": 0,
-    "skipped": 0
+    "skipped": 6
   },
   "files": {
-    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T16-07-42Z-cdm-stripe-evidence-50647978756/result.json",
-    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T16-07-42Z-cdm-stripe-evidence-50647978756/report.html",
-    "evidence": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-20T16-07-42Z-cdm-stripe-evidence-50647978756/evidence.json"
+    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-21T09-23-46Z-stripe-50769091206/result.json",
+    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-21T09-23-46Z-stripe-50769091206/report.html"
   },
-  "result_sha256": "bc5f82fc21f64ddebde2b1b41220c30897dbcb51cbaab9b9369fdf4c5b1c88f0",
-  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50647978756",
-  "prev_entry_sha256": "9fb41a84cb8b2a539ebec20303586bf06efc73bc69f32e84c51840c1c1a0adc7",
-  "entry_sha256": "3353f288a3ebd7002e3c80cc27c6ecc5616cdb18d178011b927f139eb9ae641a"
+  "result_sha256": "a457f1cfa88b6f287020af4b6fae1f73a71ede5357c926f723728a0870652e7f",
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/50769091206",
+  "prev_entry_sha256": "717d09f18e19e57099dcdd8d5638d7906fd95d0b9e659ee14378cdca174657b6",
+  "entry_sha256": "87f5baffe201884f4934c521b54b675cddb92ac82bea18716ac7737e87e99f37"
 }
