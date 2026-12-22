@@ -13,7 +13,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { privateKeyToAccount } from "viem/accounts";
-import { FRAMING, isAddress, sameAddress } from "./lib/config.mjs";
+import { FRAMING, REDELIVERY_TOKEN_HEADER, isAddress, sameAddress } from "./lib/config.mjs";
 import { check, makeLog, redact } from "./lib/util.mjs";
 import { usdcBalance, waitForReceipt, usdcTransfers } from "./lib/onchain.mjs";
 import { publishRun, RESULT_SCHEMA } from "./lib/publish.mjs";
@@ -59,7 +59,8 @@ async function runProduct(productKey) {
     ["cdm.onchain.transfer", "Exactly " + priceLabel + " USDC moved onchain, payer to recipient"],
     ["cdm.delivery", "Delivery is the " + product.title + " for the expected digest"],
     ["cdm.evidence.offline", "Delivered evidence verifies OFFLINE with the public verify.mjs"],
-    ["cdm.payment.replay", "Replaying the identical payment redelivers the same evidence with no second charge"],
+    ["cdm.payment.replay_unauthorized", "Unauthorized CDM replay (missing or invalid redelivery token) is rejected with 403 no-store"],
+  ["cdm.payment.replay", "Authorized CDM redelivery with X-CDM-Redelivery-Token returns the same evidence with no second charge"],
     ["cdm.onchain.no_second_charge", "Payer balance went down by exactly the price across pay and replay"],
   ];
   const skipPaid = (why) => PAID_STEPS.map(([id, name]) => check(id, name, "skip", why));
@@ -114,14 +115,23 @@ async function runProduct(productKey) {
           verification = off.status;
           add(off);
           if (first.body?.evidence) evidenceDoc = { evidence: first.body.evidence, share: first.body.share ?? null, ...(productKey === "dataset" && first.body?.dataset ? { dataset: first.body.dataset } : {}), note: "Internal self-test delivery. No payment header or receipt is stored here." };
-          const replay = await paidCdmPost(railKey, header, cdmRequestBody(productKey), productKey);
-          const rr = checkCdmReplay(first, replay, tx);
-          replayNote = rr.status;
+          const redeliveryToken = extractRedeliveryToken(first);
+          const unauthMissing = await paidCdmPost(railKey, header, cdmRequestBody(productKey), productKey);
+          const unauthInvalid = await paidCdmPost(railKey, header, cdmRequestBody(productKey), productKey, { [REDELIVERY_TOKEN_HEADER]: "cdm_rdl_" + "0".repeat(64) });
+          const ur = checkCdmUnauthorizedReplay(unauthMissing, unauthInvalid);
+          add(ur);
+          const replay = redeliveryToken
+            ? await paidCdmPost(railKey, header, cdmRequestBody(productKey), productKey, { [REDELIVERY_TOKEN_HEADER]: redeliveryToken })
+            : { status: 0, body: null, settlement: null, cacheControl: "" };
+          const rr = redeliveryToken
+            ? checkCdmReplay(first, replay, tx)
+            : check("cdm.payment.replay", "Authorized CDM redelivery with X-CDM-Redelivery-Token returns the same evidence with no second charge", "fail", "no valid redelivery token returned on initial settlement");
+          replayNote = ur.status === "pass" && rr.status === "pass" ? "pass" : "fail";
           add(rr);
           await new Promise((ok) => setTimeout(ok, 4000));
           const after = await usdcBalance(payer).catch(() => null);
           const spent = before !== null && after !== null ? before - after : null;
-          add(check("cdm.onchain.no_second_charge", PAID_STEPS[5][1], spent === amount ? "pass" : "fail", spent === null ? "balance unreadable" : "spent " + spent + " atomic"));
+          add(check("cdm.onchain.no_second_charge", PAID_STEPS[6][1], spent === amount ? "pass" : "fail", spent === null ? "balance unreadable" : "spent " + spent + " atomic"));
         } else {
           add(skipPaid("no settlement, so nothing further to check").slice(1));
         }
@@ -144,12 +154,14 @@ async function runProduct(productKey) {
     started_at: startedAt,
     finished_at: new Date().toISOString(),
     mode: tx ? "paid" : "dry_run",
+    funding: tx ? "funded" : "unfunded",
     endpoint: product.method + " " + CDM_ORIGIN + path,
     product: productInfo,
     expected: { network: "eip155:8453", amount_atomic: rail.amountAtomic, merchant: "compared against a secret; not published by the rig" },
     summary: {
       overall, passed, failed, skipped,
       rail: rail.rail,
+      funding: tx ? "funded" : "unfunded",
       product: productInfo,
       dataset: null,
       amount_usd: tx ? rail.amountUsd : null,

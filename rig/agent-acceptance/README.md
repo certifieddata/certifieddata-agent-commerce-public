@@ -1,8 +1,13 @@
 # Agent acceptance rig
 
-An internal self-test that CertifiedData runs against its own live x402 endpoint. Once a night (and
-whenever someone presses "Run workflow") it buys a $0.05 x402 preview of one real CertifiedData
-dataset with a CertifiedData test wallet, checks every step, and publishes what happened, pass or fail.
+An internal self-test that CertifiedData runs against its own live x402 and Stripe MPP endpoints.
+**Scheduled nightly runs execute in permanent unfunded `dry_run` mode ($0.00 spent)** with no payer
+private keys mounted: they verify discovery, 402 pricing/terms, production signing keys, offline
+verification of advertised records, security probes (including `#685` redelivery anti-enumeration),
+conformance, and deterministic datasets, and publish results to `rig-results`. Funded runs ($0.05
+preview or CDM) require explicit manual authorization via `workflow_dispatch`
+(`authorize_funded_run=true` plus `mode=pay` or `cdm=pay`), and funded vs unfunded runs are
+reported separately in workflow summaries and `log.json` / `log.csv`.
 
 ## What it buys
 
@@ -38,8 +43,8 @@ https://v8predicts.com/agent-acceptance-rig (V8 Predicts is CertifiedData's inte
 | 3 | Exactly $0.05 moved | the transaction receipt from a Base RPC holds one USDC Transfer of 50000, payer to merchant |
 | 4 | BaseScan link resolves | BaseScan, with Blockscout as a second witness when BaseScan challenges automated clients |
 | 5 | The delivered dataset verifies OFFLINE | cdr-verify --strict --offline with the issuer's keys fetched beforehand, plus the Ed25519 receipt signature and its binding to the advertised record |
-| 6 | One settled ledger row | the public read-only status endpoint; skipped (never passed) until it is deployed |
-| 7 | Replay is free | the identical PAYMENT-SIGNATURE again: same transaction, replayed: true, same files, and the payer's balance went down by exactly 50000 in total |
+| 6 | One settled ledger row (#685) | unauthenticated lookup returns uniform 403 `no-store`; authenticated lookup with `X-CDM-Redelivery-Token` confirms the settled row |
+| 7 | Authenticated redelivery (#685) | unauthorized replay (missing or invalid token) is rejected with 403 `redelivery_authorization_required` (`no-store`, no payload); authorized replay with `X-CDM-Redelivery-Token` redelivers the same files with `replayed: true` and zero second charge |
 | – | Security probes | underpaying, wrong recipient, testnet proof, forged signature, unfunded wallet, and a proof (including the real one) sent to a different priced route or to another product's preview must all be refused |
 | – | Conformance | the 25-case CDR v1 suite shipped in @certifieddata/verify |
 | – | Sample data | three synthetic CSVs regenerate byte-for-byte from their seed |

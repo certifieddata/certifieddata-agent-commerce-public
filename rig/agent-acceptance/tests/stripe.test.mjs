@@ -76,7 +76,7 @@ test("log rows carry a rail; old rows default to x402 in the CSV", () => {
   assert.deepEqual(log.runs.map((r) => r.rail), [RAIL_STRIPE, RAIL_X402]);
   assert.ok(verifyChain(log.runs).ok);
   const legacy = { ...log.runs[1] }; delete legacy.rail;
-  assert.match(toCsv([legacy]).split("\n")[1], /,x402_base,$/);
+  assert.match(toCsv([legacy]).split("\n")[1], /,x402_base,,unfunded$/);
 });
 
 test("buyer receipt fields: a sandbox response is marked and has no public receipt; a live one has a stored receipt and badge", () => {

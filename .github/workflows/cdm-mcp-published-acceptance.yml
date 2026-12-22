@@ -13,10 +13,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "dry_run never signs or pays; pay runs the funded $0.02 acceptance (1 cent per rail)"
+        description: "dry_run never signs or pays; pay requires authorize_funded_run=true"
         type: choice
         options: [dry_run, pay]
         default: dry_run
+      authorize_funded_run:
+        description: "Explicit manual authorization required to run in pay mode"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -91,11 +95,11 @@ jobs:
       - name: Run published-package acceptance (dry_run by default)
         working-directory: rig/cdm-mcp-acceptance
         env:
-          CDM_ACCEPTANCE_MODE: ${{ inputs.mode || 'dry_run' }}
+          CDM_ACCEPTANCE_MODE: ${{ (inputs.mode == 'pay' && inputs.authorize_funded_run == true) && 'pay' || 'dry_run' }}
           CDM_ACCEPTANCE_INSTALL_DIR: ${{ runner.temp }}/cdm-mcp-published
           CDM_ACCEPTANCE_SUMMARY_OUT: ${{ runner.temp }}/cdm-mcp-published-acceptance
-          # The payer key is provided only in pay mode, only from the agent-acceptance-rig environment.
-          RIG_PAYER_PRIVATE_KEY: ${{ inputs.mode == 'pay' && secrets.RIG_PAYER_PRIVATE_KEY || '' }}
+          # The payer key is provided only in explicitly authorized pay mode, only from the agent-acceptance-rig environment.
+          RIG_PAYER_PRIVATE_KEY: ${{ (inputs.mode == 'pay' && inputs.authorize_funded_run == true) && secrets.RIG_PAYER_PRIVATE_KEY || '' }}
         run: node launch-acceptance.mjs
 
       - name: Upload sanitized summary
