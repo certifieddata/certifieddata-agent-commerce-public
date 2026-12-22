@@ -1,0 +1,44 @@
+{
+  "run_id": "2026-12-22T09-20-27Z-51020620941",
+  "rail": "x402_base",
+  "started_at": "2026-12-22T09:20:27.845Z",
+  "finished_at": "2026-12-22T09:20:37.292Z",
+  "mode": "paid",
+  "overall": "fail",
+  "product": {
+    "slug": "synthetic-sports-predictions-dataset-v1",
+    "title": "Synthetic Sports Predictions and Outcomes (100k rows)",
+    "url": "https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1"
+  },
+  "dataset": {
+    "name": "synthetic-sports-predictions-dataset-v1",
+    "version": "sha256-687f928f4656"
+  },
+  "amount_usd": "0.05",
+  "network": "eip155:8453",
+  "tx_hash": "0x756748fca28236a000b54edadb755354acfc67157d22d9a73bb2d2a45db72459",
+  "basescan_url": "https://basescan.org/tx/0x756748fca28236a000b54edadb755354acfc67157d22d9a73bb2d2a45db72459",
+  "receipt_id": "x402-rcpt-62cca3fb296c72312ab36c40bf72d278",
+  "buyer_receipt_id": "x402-rcpt-62cca3fb296c72312ab36c40bf72d278",
+  "cdr_record_id": "f73df68a-010f-405c-921b-e5d9963d647a",
+  "cdr_record_sha256": "6aa4798796c8b89cb39e8f64c303698424e1cba6b9f25aaa3504dbc7e51a14e3",
+  "verification": "VALID",
+  "replay": "failed",
+  "checks": {
+    "passed": 33,
+    "failed": 2,
+    "skipped": 0
+  },
+  "files": {
+    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-22T09-20-27Z-51020620941/result.json",
+    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-22T09-20-27Z-51020620941/report.html",
+    "cast": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-22T09-20-27Z-51020620941/terminal.cast",
+    "video_mp4": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-22T09-20-27Z-51020620941/run.mp4",
+    "video_gif": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-22T09-20-27Z-51020620941/run.gif",
+    "receipt": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-22T09-20-27Z-51020620941/receipt.json"
+  },
+  "result_sha256": "fa4fda2ba5a7a78e7e63c07ee0f5edf337aba0e9d301eb487f91bde454ae35f7",
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/51020620941",
+  "prev_entry_sha256": "87f5baffe201884f4934c521b54b675cddb92ac82bea18716ac7737e87e99f37",
+  "entry_sha256": "e7a93e461e3652fdab50083ee23e7ddd79931be2b143aff6b8bf9a5468d8c05a"
+}
