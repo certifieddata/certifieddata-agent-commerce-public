@@ -1,0 +1,102 @@
+{
+  "product": {
+    "kind": "x402_dataset_preview",
+    "dataset_slug": "synthetic-sports-predictions-dataset-v1",
+    "dataset_title": "Synthetic Sports Predictions and Outcomes (100k rows)",
+    "product_url": "https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1",
+    "note": "This preview is the dataset's free 1,000-row sample (also free at https://certifieddata.io/api/marketplace/sample/synthetic-sports-predictions-dataset-v1). The $0.05 pays for the machine-payable path and the signed record and receipt. The full dataset is sold at the product page (commercial license $49)."
+  },
+  "receipt": {
+    "receipt_id": "x402-rcpt-62cca3fb296c72312ab36c40bf72d278",
+    "timestamp": "2026-12-22T09:20:29.686Z",
+    "record_hash": "sha256:48f138a29d8297c6f9441f958ccf349e8bad367625d492197500c54372d79d90",
+    "signature": "nzGdfNpnQFwByr8gl2Z8Fxfb0CiacBpwSZMJprXwlSBBGqH19ZONWw1ZPYx5IVj/Y6G9z6Bo88jhKuoiFmE0DQ==",
+    "canonical_payload": "{\"action\":\"agent_commerce.x402_dataset_preview.synthetic-sports-predictions-dataset-v1\",\"amount\":{\"chain\":\"base\",\"currency\":\"USDC\",\"value\":\"0.05\"},\"delivered\":{\"cdr\":{\"assurance_level\":\"generated\",\"extension\":\"certified-dataset-record\",\"extension_version\":\"1\",\"issuer_keys_url\":\"https://certifieddata.io/.well-known/signing-keys.json\",\"manifest_sha256\":\"sha256:1c296bd0db3a8c1756008969274edf8f936a8428342ee00c492da116659dabfd\",\"record_id\":\"f73df68a-010f-405c-921b-e5d9963d647a\",\"record_sha256\":\"sha256:6aa4798796c8b89cb39e8f64c303698424e1cba6b9f25aaa3504dbc7e51a14e3\"}},\"issuer\":\"CertifiedData.io\",\"payee_identity\":{\"controller_uri\":\"https://certifieddata.io\",\"handle\":\"@certifieddata\",\"identity_uri\":\"https://certifieddata.cloudflare.pay\",\"payment_status\":\"not_yet_available\",\"provider\":\"cloudflare_wallets\",\"registration_status\":\"reserved\"},\"product\":{\"dataset_slug\":\"synthetic-sports-predictions-dataset-v1\",\"dataset_title\":\"Synthetic Sports Predictions and Outcomes (100k rows)\",\"file\":\"dataset.zip\",\"kind\":\"x402_dataset_preview\",\"product_url\":\"https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1\",\"rows\":1000},\"rail\":\"usdc_base\",\"real_funds\":true,\"receipt_id\":\"x402-rcpt-62cca3fb296c72312ab36c40bf72d278\",\"schema_version\":\"agent_commerce_x402_receipt.v1\",\"settlement\":{\"mode\":\"live\",\"network\":\"eip155:8453\",\"payer\":\"0xECa67064954883d373A36c2083dcA3c101896Cd9\",\"payment_header_hash\":\"sha256:ee2533b9439a90b447438fc2643b271e2417245ae502e29d01fbaf5e41bc1c0d\",\"protocol\":\"x402\",\"provider\":\"coinbase\",\"settlement_reference\":\"0x756748fca28236a000b54edadb755354acfc67157d22d9a73bb2d2a45db72459\",\"testnet\":false,\"verified_at\":\"2026-12-22T09:20:29.686Z\"},\"timestamp\":\"2026-12-22T09:20:29.686Z\"}",
+    "signature_alg": "Ed25519",
+    "key_id": "ed25519-prod-2025-02"
+  },
+  "payment": {
+    "protocol": "x402",
+    "provider": "coinbase",
+    "action": "agent_commerce.x402_dataset_preview.synthetic-sports-predictions-dataset-v1",
+    "amount_usd": "0.05",
+    "rail": "usdc_base",
+    "chain": "base",
+    "asset": "USDC",
+    "settlement_reference": "0x756748fca28236a000b54edadb755354acfc67157d22d9a73bb2d2a45db72459",
+    "mode": "live",
+    "payee_identity": {
+      "provider": "cloudflare_wallets",
+      "handle": "@certifieddata",
+      "identity_uri": "https://certifieddata.cloudflare.pay",
+      "controller_uri": "https://certifieddata.io",
+      "registration_status": "reserved",
+      "payment_status": "not_yet_available"
+    },
+    "network": "eip155:8453",
+    "testnet": false,
+    "redelivery_token": "cdm_rdl_9f6bd0a4c79426da6f955b81722c53bcd210722c055d623b9b33322a054b2a1e",
+    "redelivery_token_header": "X-CDM-Redelivery-Token"
+  },
+  "cdr_record": {
+    "schema_version": "certifieddata.cdr.envelope.v1",
+    "payload": {
+      "schema_version": "certifieddata.cdr.v1",
+      "record_id": "f73df68a-010f-405c-921b-e5d9963d647a",
+      "issued_at": "2026-12-13T19:57:00Z",
+      "issuer": {
+        "name": "CertifiedData.io",
+        "keys_url": "https://certifieddata.io/.well-known/signing-keys.json"
+      },
+      "assurance_level": "generated",
+      "dataset": {
+        "name": "synthetic-sports-predictions-dataset-v1",
+        "version": "sha256-687f928f4656",
+        "description": "The free 1,000-row sample of Synthetic Sports Predictions and Outcomes (100k rows). Synthetic pre-game predictions across eight leagues: the model that made each one, the market, the side picked, the model probability, the market-implied probability, a confidence tier and the graded outcome. Outcomes are random, so this is for testing grading, calibration and reporting code, not for finding an edge. No real games or bettors. Contents, measured from the file: models.csv (40 rows; columns: model_id, model_family, version); predictions.csv (1,000 rows; columns: prediction_id, model_id, league, market, game_start, predicted_side, model_probability, market_implied_probability, confidence_tier, outcome).",
+        "publisher": "CertifiedData.io",
+        "synthetic": true,
+        "canonical_url": "https://certifieddata.io/datasets/synthetic-sports-predictions-dataset-v1"
+      },
+      "files": [
+        {
+          "path": "dataset.zip",
+          "sha256": "687f928f46569e5afc31f6b1a4990defe0a24574ea9b4ebc8d5643177a14ac9d",
+          "size_bytes": 34990,
+          "media_type": "application/zip"
+        }
+      ],
+      "manifest_sha256": "1c296bd0db3a8c1756008969274edf8f936a8428342ee00c492da116659dabfd",
+      "origin": {
+        "kind": "generated",
+        "method": "Template-based synthetic data generator. No AI model calls and no records of real people as input.",
+        "tool": "lightengine/sports_predictions"
+      },
+      "privacy": {
+        "real_personal_data_used": false
+      },
+      "attests": [
+        "The file listed here had this exact SHA-256 hash and size when this record was signed.",
+        "CertifiedData's own generator produced the data in this file with the method named in origin."
+      ],
+      "does_not_attest": [
+        "That the data is accurate, representative or fit for any purpose.",
+        "That the data is free of bias.",
+        "That anyone complies with any law or standard because of this record."
+      ],
+      "verify_url": "https://certifieddata.io/verify/b475d8a2-ba3f-42d7-8975-ec9620ae7198"
+    },
+    "signatures": [
+      {
+        "alg": "Ed25519",
+        "key_id": "ed25519-prod-2025-02",
+        "value": "6-OFkh2VMdiceJBFqatfm4wi8TAc2wgdO-w-tv6aSx5MNMQaIOTy7kr6LyMw7uSG2_Gt9orTqQoSVDji07EoCw"
+      }
+    ]
+  },
+  "public_keys_url": "https://certifieddata.io/.well-known/signing-keys.json",
+  "verify": {
+    "dataset": "Decode dataset.files[0].content and save it as dataset.zip; save cdr as record.cdr.json; save https://certifieddata.io/.well-known/signing-keys.json as signing-keys.json. Then run: npx -p @certifieddata/verify cdr-verify record.cdr.json --dir . --keys signing-keys.json --offline. Expect VALID.",
+    "receipt": "Verify the Ed25519 signature over receipt.canonical_payload with the key named by receipt.key_id in https://certifieddata.io/.well-known/signing-keys.json, then check that delivered.cdr.record_sha256 equals cdr_record_sha256.",
+    "limits": "Evidence of file integrity and of how CertifiedData generated the file. Not a quality audit, a compliance determination or legal advice; see cdr.payload.does_not_attest."
+  }
+}
