@@ -209,7 +209,7 @@ test("workflow is workflow_dispatch only, dry_run by default, pinned actions, le
   assert.match(installBlock, /sha512-PNHbY4ZS8XMC6qDsozeJVMbZwcDAIRAXugqyTbEAet5yCm0pw4Gxl6awpWBTn0sruOmSoMiyaBpusTB0Vnr3GQ==/);
   assert.match(installBlock, /npm install --ignore-scripts/);
   assert.match(installBlock, /RUNNER_TEMP/);
-  assert.match(wf, /RIG_PAYER_PRIVATE_KEY: \$\{\{ inputs\.mode == 'pay' && secrets\.RIG_PAYER_PRIVATE_KEY \|\| '' \}\}/);
+  assert.match(wf, /RIG_PAYER_PRIVATE_KEY: \$\{\{ \(inputs\.mode == 'pay' && inputs\.authorize_funded_run == true\) && secrets\.RIG_PAYER_PRIVATE_KEY \|\| '' \}\}/);
   assert.match(wf, /cdm-mcp-published-acceptance-summary\.json/);
 });
 
