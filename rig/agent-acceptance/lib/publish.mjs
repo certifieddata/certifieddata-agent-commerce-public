@@ -10,7 +10,32 @@ export const KEEP_VIDEOS = 30;
 export const RAIL_X402 = "x402_base";
 export const RAIL_STRIPE = "stripe_mpp";
 
-export const CSV_COLUMNS = ["date", "mode", "overall", "product", "product_url", "dataset", "amount_usd", "tx_hash", "basescan_url", "receipt_id", "cdr_record_id", "verification", "replay", "result_url", "rail", "buyer_receipt_id"];
+export const CSV_COLUMNS = ["date", "mode", "overall", "product", "product_url", "dataset", "amount_usd", "tx_hash", "basescan_url", "receipt_id", "cdr_record_id", "verification", "replay", "result_url", "rail", "buyer_receipt_id", "funding"];
+
+export const fundingOf = (e) => e?.funding ?? (e?.mode === "paid" ? "funded" : "unfunded");
+
+export function summarizeRuns(runs) {
+  let funded = 0, unfunded = 0, paid = 0, dry_run = 0, test_mode = 0;
+  let latestFunded = null, latestUnfunded = null;
+  for (const e of runs) {
+    const f = fundingOf(e);
+    if (f === "funded") {
+      funded++;
+      if (!latestFunded) latestFunded = e;
+    } else {
+      unfunded++;
+      if (!latestUnfunded) latestUnfunded = e;
+    }
+    if (e.mode === "paid") paid++;
+    else if (e.mode === "test_mode") test_mode++;
+    else dry_run++;
+  }
+  return {
+    counts: { total: runs.length, funded, unfunded, by_mode: { paid, dry_run, test_mode } },
+    latestFunded,
+    latestUnfunded,
+  };
+}
 
 const csvCell = (v) => {
   const s = v === null || v === undefined ? "" : String(v);
@@ -20,7 +45,7 @@ const csvCell = (v) => {
 };
 
 export function toCsv(entries) {
-  const rows = entries.map((e) => [e.finished_at, e.mode, e.overall, e.product?.title ?? "", e.product?.url ?? "", e.dataset ? e.dataset.name + " " + e.dataset.version : "", e.amount_usd, e.tx_hash, e.basescan_url, e.receipt_id, e.cdr_record_id, e.verification, e.replay, e.files?.result, e.rail ?? RAIL_X402, e.buyer_receipt_id ?? null]);
+  const rows = entries.map((e) => [e.finished_at, e.mode, e.overall, e.product?.title ?? "", e.product?.url ?? "", e.dataset ? e.dataset.name + " " + e.dataset.version : "", e.amount_usd, e.tx_hash, e.basescan_url, e.receipt_id, e.cdr_record_id, e.verification, e.replay, e.files?.result, e.rail ?? RAIL_X402, e.buyer_receipt_id ?? null, fundingOf(e)]);
   return [CSV_COLUMNS, ...rows].map((r) => r.map(csvCell).join(",")).join("\n") + "\n";
 }
 
@@ -45,7 +70,8 @@ export function verifyChain(runs) {
 
 /**
  * Write one run into the results folder: runs/<id>/result.json (+ receipt, media), then prepend a
- * hash-chained entry to log.json and rebuild log.csv. Returns the new entry.
+ * hash-chained entry to log.json and rebuild log.csv. Funded and unfunded runs are tracked and
+ * reported separately (counts, latest-funded.json, latest-unfunded.json, and funding column).
  */
 export function publishRun(dir, result, artifacts = {}) {
   const runDir = join(dir, "runs", result.run_id);
@@ -62,12 +88,14 @@ export function publishRun(dir, result, artifacts = {}) {
   const log = readLog(dir);
   const prev = log.runs[0] ?? null;
   const s = result.summary;
+  const funding = result.funding ?? s.funding ?? (result.mode === "paid" ? "funded" : "unfunded");
   const entry = {
     run_id: result.run_id,
     rail: s.rail ?? result.rail ?? RAIL_X402,
     started_at: result.started_at,
     finished_at: result.finished_at,
     mode: result.mode,
+    funding,
     overall: s.overall,
     product: s.product ?? null,
     dataset: s.dataset,
@@ -89,17 +117,23 @@ export function publishRun(dir, result, artifacts = {}) {
   };
   entry.entry_sha256 = entryHash(entry);
   const runs = [entry, ...log.runs];
+  const { counts, latestFunded, latestUnfunded } = summarizeRuns(runs);
   const out = {
     schema: LOG_SCHEMA,
     framing: FRAMING,
     generated_at: result.finished_at,
     source_repo: "https://github.com/" + PUBLIC_REPO,
     verify_signature: "gh attestation verify runs/<run_id>/result.json --repo " + PUBLIC_REPO,
+    counts,
+    latest_funded_run_id: latestFunded?.run_id ?? null,
+    latest_unfunded_run_id: latestUnfunded?.run_id ?? null,
     runs,
   };
   writeFileSync(join(dir, "log.json"), JSON.stringify(out, null, 2) + "\n");
   writeFileSync(join(dir, "log.csv"), toCsv(runs));
   writeFileSync(join(dir, "latest.json"), JSON.stringify(entry, null, 2) + "\n");
+  if (latestFunded) writeFileSync(join(dir, "latest-funded.json"), JSON.stringify(latestFunded, null, 2) + "\n");
+  if (latestUnfunded) writeFileSync(join(dir, "latest-unfunded.json"), JSON.stringify(latestUnfunded, null, 2) + "\n");
   pruneMedia(dir, runs);
   return entry;
 }

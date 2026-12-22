@@ -32,15 +32,14 @@ const d = await checkDiscovery(product.slug);
 add(d.rows);
 let paidTest = false;
 let orderNote = "not run";
-if (env.RIG_MODE === "dry_run") {
-  add(skipRows(["stripe.challenge", "stripe.challenge_amount", ...PAY_STEPS], "RIG_MODE=dry_run"));
-} else {
+{
   let c = { rows: [], challenge: null };
   try { c = await checkChallenge(product.slug, d.mode, d.listingCents); }
   catch (e) { c.rows = skipRows(["stripe.challenge_amount"], "no challenge to check"); add({ id: "stripe.challenge", name: STRIPE_STEPS[3][1], status: "fail", detail: e.message }); }
   add(c.rows);
   const live = c.challenge && c.challenge.request?.methodDetails?.livemode !== false;
-  if (!c.challenge) add(skipRows(PAY_STEPS, d.mode === "off" ? "Stripe machine payments are switched off on the server" : "no Stripe challenge to pay"));
+  if (env.RIG_MODE === "dry_run") add(skipRows(PAY_STEPS, "RIG_MODE=dry_run (unfunded discovery and pricing checks only)"));
+  else if (!c.challenge) add(skipRows(PAY_STEPS, d.mode === "off" ? "Stripe machine payments are switched off on the server" : "no Stripe challenge to pay"));
   else if (live) add(skipRows(PAY_STEPS, "the server is in live mode; the rig never pays Stripe live, so nothing was charged"));
   else if (!testKey) add(skipRows(PAY_STEPS, "RIG_STRIPE_TEST_SECRET_KEY is not configured, so the test-mode payment was not attempted"));
   else {
@@ -69,12 +68,14 @@ const result = {
   started_at: startedAt,
   finished_at: new Date().toISOString(),
   mode: paidTest ? "test_mode" : "dry_run",
+  funding: "unfunded",
   endpoint: "POST " + SITE.replace("https://", "https://api.") + purchasePath(product.slug),
   product: { slug: product.slug, title: product.title, url: product.url },
   expected: { processor: "Stripe", protocol: "MPP (Machine Payments Protocol)", server_mode: d.mode, money: "none: Stripe test mode only" },
   summary: {
     overall, passed, failed, skipped,
     rail: STRIPE_RAIL,
+    funding: "unfunded",
     product: { slug: product.slug, title: product.title, url: product.url },
     dataset: null,
     amount_usd: null,

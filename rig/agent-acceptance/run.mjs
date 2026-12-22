@@ -1,19 +1,17 @@
 #!/usr/bin/env node
 // CertifiedData agent acceptance rig. See README.md.
 //
-// Without RIG_PAYER_PRIVATE_KEY it runs every check that needs no payment, plus a dry run
-// (fetch the challenge, validate it, verify the advertised record) and never signs anything.
-// With it, it buys one $0.05 x402 preview of a real CertifiedData dataset (a different one of three
-// each night), then checks settlement, the onchain transfer, offline verification, the ledger and a
-// replay. It never prints a key or the merchant address.
-import { appendFileSync, mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
+// Permanent dry-run by default: scheduled executions and default runs NEVER sign or spend funds.
+// Funded execution requires ALL THREE of: RIG_MODE=pay, RIG_FUNDED_AUTHORIZED=true, and
+// RIG_PAYER_PRIVATE_KEY. It never prints a key, redelivery token, or the merchant address.
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { privateKeyToAccount } from "viem/accounts";
-import { EXPECT, FRAMING, PRODUCTS, PRODUCTION_KEYS_URL, isAddress, sameAddress, selectProduct } from "./lib/config.mjs";
+import { EXPECT, FRAMING, PRODUCTS, PRODUCTION_KEYS_URL, REDELIVERY_TOKEN_HEADER, isAddress, sameAddress, selectProduct } from "./lib/config.mjs";
 import { check, makeLog, redact } from "./lib/util.mjs";
 import { fetchChallenge, validateChallenge } from "./lib/challenge.mjs";
 import { makeRigClient, signHeader } from "./lib/client.mjs";
-import { paidGet, headerHash, checkSettled, checkReplay, checkLedger } from "./lib/pay.mjs";
+import { paidGet, headerHash, extractRedeliveryToken, checkSettled, checkUnauthorizedReplay, checkReplay, checkLedger } from "./lib/pay.mjs";
 import { usdcBalance, waitForReceipt, checkTransfer, checkExplorer } from "./lib/onchain.mjs";
 import { fetchJson, verifyOffline, verifyReceipt, runConformance } from "./lib/verify.mjs";
 import { runProbes } from "./lib/probes.mjs";
@@ -28,7 +26,9 @@ const runId = startedAt.replace(/[:.]/g, "-").replace(/-\d{3}Z$/, "Z") + (env.GI
 const resultsDir = resolve(env.RESULTS_DIR || "out/agent-acceptance-rig");
 const expectedPayTo = isAddress(env.RIG_EXPECTED_PAYTO) ? env.RIG_EXPECTED_PAYTO : null;
 const rawKey = (env.RIG_PAYER_PRIVATE_KEY || "").trim();
-const wantPaid = env.RIG_MODE !== "dry_run" && rawKey.length > 0;
+const modeRequested = (env.RIG_MODE || "dry_run").trim();
+const fundedAuthorized = env.RIG_FUNDED_AUTHORIZED === "true";
+const wantPaid = (modeRequested === "pay" || modeRequested === "paid") && fundedAuthorized && rawKey.length > 0;
 const product = selectProduct(env);
 const otherProduct = PRODUCTS[(PRODUCTS.indexOf(product) + 1) % PRODUCTS.length];
 const checks = [];
@@ -39,15 +39,16 @@ const skipPaid = (why) => [
   ["explorer.basescan", "BaseScan transaction page resolves"],
   ["delivery.verify_offline", "Delivered dataset verifies OFFLINE with @certifieddata/verify"],
   ["receipt.signature", "Receipt signature verifies (Ed25519, offline)"],
-  ["ledger.row", "One settled row in the payment ledger for this proof"],
-  ["payment.replay", "Replaying the identical PAYMENT-SIGNATURE redelivers with no second charge"],
+  ["ledger.row", "Payment ledger status rejects unauthenticated lookup (403 no-store) and confirms settled row with redelivery token"],
+  ["payment.replay_unauthorized", "Unauthorized replay (missing or invalid redelivery token) is rejected with 403 no-store"],
+  ["payment.replay", "Authorized redelivery with X-CDM-Redelivery-Token returns the same files with no second charge"],
   ["onchain.no_second_charge", "Payer balance went down by exactly $0.05 across pay and replay"],
 ].map(([id, name]) => check(id, name, "skip", why));
 
 log("CertifiedData agent acceptance rig · run " + runId);
 log(FRAMING);
 log("product: " + product.title + " · $0.05 x402 preview · " + product.url);
-log("mode: " + (wantPaid ? "paid ($0.05 USDC, one authorization)" : "dry run (nothing is signed or paid)"));
+log("mode: " + (wantPaid ? "funded paid run ($0.05 USDC, explicit manual authorization)" : "unfunded dry run ($0.00, nothing is signed or paid)"));
 
 // 1. Challenge
 let ch = null, v = { rows: [], requirement: null, cdrInfo: null };
@@ -80,12 +81,17 @@ if (keys && advertised) {
   add(check("dryrun.advertised_record", "The record the 402 advertises verifies OFFLINE (record only)", r.verdict === "VALID" && idOk ? "pass" : "fail", r.verdict + (idOk ? "" : ", record id differs")));
 }
 
-// 2-7. Paid path
+// 2-7. Paid path (only when explicitly authorized for funded execution)
 let summaryExtra = { tx_hash: null, receipt_id: null, buyer_receipt_id: null, verification: "not run (dry run)", replay: "not run (dry run)" };
 let realHeader = null;
 let receiptDoc = null;
 if (!wantPaid) {
-  add(skipPaid(rawKey ? "RIG_MODE=dry_run" : "dry run: no payer wallet configured yet"));
+  const why = rawKey && !fundedAuthorized
+    ? "dry run: funded execution requires explicit manual authorization (RIG_FUNDED_AUTHORIZED=true and RIG_MODE=pay)"
+    : modeRequested === "dry_run"
+      ? "RIG_MODE=dry_run (permanent default for scheduled runs; $0.00 spent)"
+      : "dry run: no payer wallet configured";
+  add(skipPaid(why));
 } else if (!v.requirement) {
   add(skipPaid("not paid: the challenge failed validation, so nothing was signed"));
 } else if (!expectedPayTo) {
@@ -107,6 +113,7 @@ if (!wantPaid) {
       realHeader = header;
       const hash = headerHash(header);
       const first = await paidGet(header, product.path);
+      const redeliveryToken = extractRedeliveryToken(first);
       const settled = checkSettled(first);
       add(settled.row);
       const tx = settled.tx;
@@ -115,7 +122,11 @@ if (!wantPaid) {
       // The public, address-free buyer receipt the server issues for every settled mainnet purchase (when stored).
       const pub = first.body?.public_receipt;
       summaryExtra.buyer_receipt_id = pub?.stored && /^x402-rcpt-[0-9a-f]{32}$/.test(pub.receipt_id ?? "") ? pub.receipt_id : null;
-      if (first.body?.receipt) receiptDoc = { product: first.body.product, receipt: first.body.receipt, payment: first.body.payment, cdr_record: first.body.cdr, public_keys_url: first.body.public_keys_url, verify: first.body.verify };
+      if (first.body?.receipt) {
+        // Strip bearer redelivery_token before persisting receipt.json (defense in depth alongside redact()).
+        const { redelivery_token: _omitToken, ...safePayment } = first.body.payment ?? {};
+        receiptDoc = { product: first.body.product, receipt: first.body.receipt, payment: safePayment, cdr_record: first.body.cdr, public_keys_url: first.body.public_keys_url, verify: first.body.verify };
+      }
       const gotSlug = first.body?.product?.dataset_slug;
       add(check("delivery.product", "The delivery is tonight's product", gotSlug === product.slug ? "pass" : "fail", gotSlug ?? "no product in the response"));
       if (tx) {
@@ -129,10 +140,20 @@ if (!wantPaid) {
         const pem = keys?.keys?.find((k) => k.key_id === first.body?.receipt?.key_id)?.public_key_pem;
         if (pem) add(verifyReceipt(first.body.receipt, pem, v.cdrInfo).rows);
         else add(check("receipt.signature", "Receipt signature verifies (Ed25519, offline)", "fail", "receipt key not in the published production key list"));
-        add(await checkLedger(hash, tx));
-        const replay = await paidGet(header, product.path);
-        const rr = checkReplay(first, replay, tx);
-        summaryExtra.replay = rr.status === "pass" ? "same delivery, no second charge" : "failed";
+        add(await checkLedger(hash, tx, redeliveryToken));
+        // #685: unauthorized replay (missing token + invalid token) must be rejected with 403 no-store.
+        const unauthMissing = await paidGet(header, product.path);
+        const unauthInvalid = await paidGet(header, product.path, { [REDELIVERY_TOKEN_HEADER]: "cdm_rdl_" + "0".repeat(64) });
+        const ur = checkUnauthorizedReplay(unauthMissing, unauthInvalid);
+        add(ur);
+        // #685: authorized redelivery with the server-issued token must succeed with no second charge.
+        const replay = redeliveryToken
+          ? await paidGet(header, product.path, { [REDELIVERY_TOKEN_HEADER]: redeliveryToken })
+          : { status: 0, body: null, settlement: null, cacheControl: "" };
+        const rr = redeliveryToken
+          ? checkReplay(first, replay, tx)
+          : check("payment.replay", "Authorized redelivery with X-CDM-Redelivery-Token returns the same files with no second charge", "fail", "no valid redelivery token returned on initial settlement");
+        summaryExtra.replay = ur.status === "pass" && rr.status === "pass" ? "unauth 403; authorized redelivery ok, no second charge" : "failed";
         add(rr);
         await new Promise((ok) => setTimeout(ok, 4000));
         const after = await usdcBalance(payer).catch(() => null);
@@ -147,7 +168,7 @@ if (!wantPaid) {
   }
 }
 
-// Security probes and conformance (no payment, throwaway unfunded key)
+// Security probes (including #685 anti-enumeration probes) and conformance (no payment, throwaway unfunded key)
 if (env.RIG_NO_PROBES !== "1" && ch?.paymentRequired) add(await runProbes(ch.paymentRequired, { realHeader, path: product.path, otherProductPath: otherProduct.path }));
 add(runConformance());
 
@@ -160,6 +181,7 @@ const passed = checks.filter((c) => c.status === "pass").length;
 const failed = checks.filter((c) => c.status === "fail").length;
 const skipped = checks.filter((c) => c.status === "skip").length;
 const paidRan = wantPaid && summaryExtra.tx_hash;
+const funding = paidRan ? "funded" : "unfunded";
 const overall = failed ? "fail" : paidRan ? "pass" : "dry_run_pass";
 const info = v.cdrInfo;
 let result = {
@@ -170,12 +192,14 @@ let result = {
   started_at: startedAt,
   finished_at: new Date().toISOString(),
   mode: paidRan ? "paid" : "dry_run",
+  funding,
   endpoint: "GET https://api.certifieddata.io" + product.path,
   product: { slug: product.slug, title: product.title, url: product.url },
   expected: { network: EXPECT.network, amount_atomic: EXPECT.amountAtomic, asset: EXPECT.asset, merchant: "compared against a secret; not published by the rig" },
   summary: {
     overall, passed, failed, skipped,
     rail: "x402_base",
+    funding,
     product: { slug: product.slug, title: product.title, url: product.url },
     dataset: info ? { name: info.dataset?.name, version: info.dataset?.version } : null,
     amount_usd: paidRan ? EXPECT.amountUsd : null,
@@ -194,7 +218,7 @@ let result = {
 };
 const secrets = [expectedPayTo, challengePayTo].filter(isAddress);
 result = redact(result, secrets);
-log((overall === "fail" ? "✗ FAIL" : overall === "pass" ? "✓ PASS" : "✓ DRY RUN PASS") + " · " + passed + " passed, " + failed + " failed, " + skipped + " skipped");
+log((overall === "fail" ? "✗ FAIL" : overall === "pass" ? "✓ PASS" : "✓ DRY RUN PASS") + " · " + funding + " · " + passed + " passed, " + failed + " failed, " + skipped + " skipped");
 
 // Media and publication
 const artifacts = {
@@ -219,6 +243,6 @@ writeFileSync(join(resultsDir, "datasets", "manifest.json"), JSON.stringify({
   note: "Synthetic sample data made by CertifiedData's own code from a fixed seed. No real people, businesses or IPs. Free to use; not certified and not for sale.",
   generator: "rig/agent-acceptance/datasets/generate.mjs", datasets: ds1.map(({ content, ...rest }) => rest),
 }, null, 2) + "\n");
-if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, "result_path=" + join(resultsDir, "runs", runId, "result.json") + "\nrun_id=" + runId + "\noverall=" + overall + "\n");
+if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, "result_path=" + join(resultsDir, "runs", runId, "result.json") + "\nrun_id=" + runId + "\noverall=" + overall + "\nfunding=" + funding + "\n");
 log("published " + entry.files.result);
 process.exitCode = failed ? 1 : 0;

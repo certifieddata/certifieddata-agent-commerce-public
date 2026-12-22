@@ -24,6 +24,9 @@ export const PRODUCTION_KEYS_URL = "https://certifieddata.io/.well-known/signing
 // A different priced route. A proof made for the dataset route must never buy anything here.
 export const OTHER_PATH = "/api/agent-commerce/x402-demo";
 export const LEDGER_STATUS_PATH = "/api/agent-commerce/x402-payments/"; // + sha256:<hex>
+export const RECEIPT_STATUS_PATH = "/api/agent-commerce/x402-receipts/"; // + sha256:<hex>
+export const REDELIVERY_TOKEN_HEADER = "X-CDM-Redelivery-Token";
+export const REDELIVERY_TOKEN_RE = /^cdm_rdl_[0-9a-f]{64}$/i;
 
 export const EXPECT = Object.freeze({
   x402Version: 2,

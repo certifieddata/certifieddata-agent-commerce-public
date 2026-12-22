@@ -100,3 +100,27 @@ test("catalog check reads each product separately", () => {
   assert.equal(checkCdmCatalog(cat, "stripe", "attest").payable, true);
   assert.equal(checkCdmCatalog(cat, "direct", "dataset").rows[0].status, "fail");
 });
+
+import { checkCdmUnauthorizedReplay, checkCdmReplay } from "../lib/cdm.mjs";
+
+test("#685 CDM replay: unauthorized replay rejected with 403 no-store; authorized replay with token succeeds", () => {
+  const tx = "0x" + "ab".repeat(32);
+  const first = { status: 200, body: { evidence: { record_sha256: "rec123" }, payment: { transaction: tx } } };
+  const unauth = {
+    status: 403,
+    body: { ok: false, error: "redelivery_authorization_required", payment_already_settled: true },
+    cacheControl: "private, no-store",
+    hasPaymentRequired: false,
+  };
+  assert.equal(checkCdmUnauthorizedReplay(unauth, unauth).status, "pass");
+  assert.equal(checkCdmUnauthorizedReplay({ ...unauth, status: 200, body: { evidence: { record_sha256: "rec123" } } }, unauth).status, "fail");
+
+  const authReplay = {
+    status: 200,
+    body: { evidence: { record_sha256: "rec123" }, payment: { replayed: true, transaction: tx } },
+    settlement: { transaction: tx },
+    cacheControl: "private, no-store",
+  };
+  assert.equal(checkCdmReplay(first, authReplay, tx).status, "pass");
+  assert.equal(checkCdmReplay(first, { ...authReplay, cacheControl: "" }, tx).status, "fail");
+});

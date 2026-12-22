@@ -157,12 +157,21 @@ export async function signCdmHeader(client, paymentRequired) {
   return encodePaymentSignatureHeader(payload);
 }
 
-export async function paidCdmPost(railKey, header, body = null, productKey = "notarize") {
+export async function paidCdmPost(railKey, header, body = null, productKey = "notarize", extraHeaders = {}) {
   body = body ?? cdmRequestBody(productKey);
-  const r = await post(cdmProductPath(railKey, productKey), body, { "PAYMENT-SIGNATURE": header }, cdmProduct(productKey).method);
+  const r = await post(cdmProductPath(railKey, productKey), body, { "PAYMENT-SIGNATURE": header, ...extraHeaders }, cdmProduct(productKey).method);
   let settlement = null;
   try { const h = r.res.headers.get("payment-response"); settlement = h ? decodePaymentResponseHeader(h) : null; } catch { /* reported */ }
-  return { status: r.status, body: r.json, settlement };
+  const hdrToken = r.res.headers.get("x-cdm-redelivery-token");
+  const redeliveryToken = (typeof hdrToken === "string" && hdrToken.trim()) || r.json?.payment?.redelivery_token || null;
+  return {
+    status: r.status,
+    body: r.json,
+    settlement,
+    redeliveryToken,
+    cacheControl: r.res.headers.get("cache-control") || "",
+    hasPaymentRequired: !!r.res.headers.get("payment-required"),
+  };
 }
 
 export function checkCdmSettled(first, productKey = "notarize") {
@@ -206,10 +215,31 @@ export async function verifyCdmEvidenceOffline(evidence, productKey = "notarize"
   }
 }
 
+export function checkCdmUnauthorizedReplay(missingTokenRes, invalidTokenRes = null) {
+  const verifyOne = (r) => {
+    if (!r) return false;
+    const ccOk = r.cacheControl === undefined ? true : /\bno-store\b/i.test(r.cacheControl);
+    const noPayload = !r.body?.evidence && !r.body?.dataset;
+    return r.status === 403 &&
+      r.body?.ok === false &&
+      r.body?.error === "redelivery_authorization_required" &&
+      r.body?.payment_already_settled === true &&
+      !r.hasPaymentRequired &&
+      noPayload &&
+      ccOk;
+  };
+  const ok = verifyOne(missingTokenRes) && (invalidTokenRes ? verifyOne(invalidTokenRes) : true);
+  const fmt = (label, r) => label + "=HTTP " + r.status + " " + (r.body?.error ?? "none") +
+    " (settled=" + r.body?.payment_already_settled + ", no-store=" + /\bno-store\b/i.test(r.cacheControl || "") + ")";
+  const detail = invalidTokenRes ? fmt("missing", missingTokenRes) + "; " + fmt("invalid", invalidTokenRes) : fmt("missing", missingTokenRes);
+  return check("cdm.payment.replay_unauthorized", "Unauthorized CDM replay (missing or invalid redelivery token) is rejected with 403 no-store", ok ? "pass" : "fail", detail);
+}
+
 export function checkCdmReplay(first, replay, tx) {
   const same = replay.body?.evidence?.record_sha256 && replay.body.evidence.record_sha256 === first.body?.evidence?.record_sha256;
   const rtx = replay.settlement?.transaction ?? replay.body?.payment?.transaction;
-  const ok = replay.status === 200 && replay.body?.payment?.replayed === true && rtx === tx && !!same;
-  return check("cdm.payment.replay", "Replaying the identical payment redelivers the same evidence with no second charge", ok ? "pass" : "fail",
-    "HTTP " + replay.status + ", replayed=" + replay.body?.payment?.replayed + ", same evidence=" + !!same);
+  const ccOk = replay.cacheControl === undefined ? true : /\bno-store\b/i.test(replay.cacheControl);
+  const ok = replay.status === 200 && replay.body?.payment?.replayed === true && rtx === tx && !!same && ccOk;
+  return check("cdm.payment.replay", "Authorized CDM redelivery with X-CDM-Redelivery-Token returns the same evidence with no second charge", ok ? "pass" : "fail",
+    "HTTP " + replay.status + ", replayed=" + replay.body?.payment?.replayed + ", same evidence=" + !!same + ", no-store=" + ccOk);
 }

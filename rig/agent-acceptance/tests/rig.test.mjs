@@ -183,3 +183,122 @@ test("checkExplorer falls back to Base RPC receipt when BaseScan returns 403 and
   const missing = await checkExplorer(tx, { fetchImpl: blockedExplorers(null) });
   assert.equal(missing.status, "fail");
 });
+
+import { extractRedeliveryToken, checkUnauthorizedReplay, checkReplay, checkLedger } from "../lib/pay.mjs";
+import { runRedeliveryAuthProbes } from "../lib/probes.mjs";
+import { summarizeRuns } from "../lib/publish.mjs";
+
+test("#685 redelivery token: extractRedeliveryToken validates cdm_rdl_<64 hex> and redact scrubs tokens everywhere", () => {
+  const validTok = "cdm_rdl_" + "a1b2c3d4".repeat(8);
+  assert.equal(extractRedeliveryToken({ redeliveryToken: validTok }), validTok);
+  assert.equal(extractRedeliveryToken({ body: { payment: { redelivery_token: validTok } } }), validTok);
+  assert.equal(extractRedeliveryToken({ redeliveryToken: "cdm_rdl_short" }), null);
+
+  const redacted = JSON.stringify(redact({
+    note: "leak " + validTok + " here",
+    payment: { redelivery_token: validTok, tx: "0x123" },
+  }, [MERCHANT]));
+  assert.ok(!redacted.includes(validTok));
+  assert.ok(redacted.includes("[redelivery-token]"));
+});
+
+test("#685 unauthorized replay: missing and invalid tokens must be rejected with 403 no-store and no payload", () => {
+  const rejected = {
+    status: 403,
+    body: { ok: false, error: "redelivery_authorization_required", payment_already_settled: true },
+    cacheControl: "private, no-store",
+    hasPaymentRequired: false,
+  };
+  assert.equal(checkUnauthorizedReplay(rejected, rejected).status, "pass");
+
+  // Fails if server returns 200 or leaks dataset or omits no-store or sends PAYMENT-REQUIRED
+  assert.equal(checkUnauthorizedReplay({ ...rejected, status: 200, body: { ok: true, dataset: { files: [] } } }, rejected).status, "fail");
+  assert.equal(checkUnauthorizedReplay({ ...rejected, cacheControl: "public, max-age=60" }, rejected).status, "fail");
+  assert.equal(checkUnauthorizedReplay({ ...rejected, hasPaymentRequired: true }, rejected).status, "fail");
+  assert.equal(checkUnauthorizedReplay(rejected, { ...rejected, status: 402 }).status, "fail");
+});
+
+test("#685 authorized redelivery: valid token returns 200 replayed=true, same tx, same files, no-store", () => {
+  const tx = "0x" + "cd".repeat(32);
+  const first = { status: 200, body: { dataset: { files: [{ sha256: "abc" }] }, payment: { settlement_reference: tx } } };
+  const okReplay = {
+    status: 200,
+    body: { dataset: { files: [{ sha256: "abc" }] }, payment: { replayed: true, settlement_reference: tx } },
+    settlement: { transaction: tx },
+    cacheControl: "private, no-store",
+  };
+  assert.equal(checkReplay(first, okReplay, tx).status, "pass");
+  assert.equal(checkReplay(first, { ...okReplay, cacheControl: "" }, tx).status, "fail");
+  assert.equal(checkReplay(first, { ...okReplay, status: 403 }, tx).status, "fail");
+});
+
+test("#685 checkLedger verifies unauthenticated 403 no-store and authenticated 200 settled row", async () => {
+  const tx = "0x" + "ef".repeat(32);
+  const tok = "cdm_rdl_" + "9".repeat(64);
+  const hash = "sha256:" + "1".repeat(64);
+  const mockFetch = async (_url, init = {}) => {
+    const hdr = init?.headers?.["X-CDM-Redelivery-Token"];
+    if (!hdr) {
+      return new Response(JSON.stringify({ ok: false, error: "redelivery_authorization_required" }), {
+        status: 403,
+        headers: { "content-type": "application/json", "cache-control": "no-store" },
+      });
+    }
+    if (hdr === tok) {
+      return new Response(JSON.stringify({ status: "settled", transaction: tx, amount_atomic: "50000", network: "eip155:8453" }), {
+        status: 200,
+        headers: { "content-type": "application/json", "cache-control": "private, no-store" },
+      });
+    }
+    return new Response(JSON.stringify({ ok: false, error: "redelivery_authorization_required" }), {
+      status: 403,
+      headers: { "content-type": "application/json", "cache-control": "no-store" },
+    });
+  };
+
+  const passRow = await checkLedger(hash, tx, tok, { fetchImpl: mockFetch });
+  assert.equal(passRow.status, "pass");
+  assert.ok(!passRow.detail.includes(tok));
+
+  const missingTokRow = await checkLedger(hash, tx, null, { fetchImpl: mockFetch });
+  assert.equal(missingTokRow.status, "fail");
+});
+
+test("#685 unfunded anti-enumeration probes verify uniform 403 no-store on status and receipt endpoints", async () => {
+  const okFetch = async () => new Response(JSON.stringify({ ok: false, error: "redelivery_authorization_required" }), {
+    status: 403,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+  const rows = await runRedeliveryAuthProbes({ fetchImpl: okFetch });
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every((r) => r.status === "pass"));
+
+  const oracleFetch = async () => new Response(JSON.stringify({ error: "payment_not_found" }), {
+    status: 404,
+    headers: { "content-type": "application/json" },
+  });
+  const badRows = await runRedeliveryAuthProbes({ fetchImpl: oracleFetch });
+  assert.ok(badRows.every((r) => r.status === "fail"));
+});
+
+test("publishRun reports funded and unfunded runs separately without breaking the hash chain", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rig-funding-"));
+  const paidRes = { ...fakeResult("2026-12-22T09-00-00Z", "pass"), mode: "paid", funding: "funded" };
+  const dryRes = { ...fakeResult("2026-12-23T09-17-00Z", "dry_run_pass"), mode: "dry_run", funding: "unfunded" };
+  publishRun(dir, paidRes);
+  publishRun(dir, dryRes);
+  const log = readLog(dir);
+  assert.equal(verifyChain(log.runs).ok, true);
+  assert.deepEqual(log.counts, { total: 2, funded: 1, unfunded: 1, by_mode: { paid: 1, dry_run: 1, test_mode: 0 } });
+  assert.equal(log.latest_funded_run_id, "2026-12-22T09-00-00Z");
+  assert.equal(log.latest_unfunded_run_id, "2026-12-23T09-17-00Z");
+  const latestFunded = JSON.parse(readFileSync(join(dir, "latest-funded.json"), "utf8"));
+  const latestUnfunded = JSON.parse(readFileSync(join(dir, "latest-unfunded.json"), "utf8"));
+  assert.equal(latestFunded.run_id, "2026-12-22T09-00-00Z");
+  assert.equal(latestUnfunded.run_id, "2026-12-23T09-17-00Z");
+  const csv = toCsv(log.runs);
+  assert.ok(csv.split("\n")[0].endsWith(",funding"));
+  assert.ok(csv.includes(",unfunded"));
+  assert.ok(csv.includes(",funded"));
+  assert.equal(summarizeRuns(log.runs).counts.funded, 1);
+});

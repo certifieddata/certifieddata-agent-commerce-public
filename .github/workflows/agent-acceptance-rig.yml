@@ -1,33 +1,45 @@
 name: Agent acceptance rig
 
-# Internal self-test: buys CertifiedData's own $0.05 x402 dataset demo once a night (or on demand),
-# checks every step, and publishes the results to the rig-results branch, which aiseonode.com and
-# v8predicts.com render. Without the RIG_PAYER_PRIVATE_KEY secret it runs every non-paying check and a
-# dry run, and signs nothing. See rig/agent-acceptance/README.md.
+# Internal self-test: checks CertifiedData's x402 and Stripe MPP machine-payment paths once a night
+# (or on demand) and publishes results to the rig-results branch, which aiseonode.com and
+# v8predicts.com render.
 #
-# Two jobs (SEC-02 job isolation):
-#   rig      runs the funded wallet legs and holds the rig secrets. Read-only repository access
-#            (contents: read). It hands only the redacted results folder to the next job as an artifact.
-#   publish  publishes that artifact to the rig-results branch (contents: write). It uses no rig
-#            secrets and no environment, and never runs rig code.
+# Permanent dry-run by default:
+#   - Scheduled runs (cron) ALWAYS execute in unfunded dry_run mode ($0.00 spent) and NEVER mount
+#     the agent-acceptance-rig environment or any payer private key secret.
+#   - Funded execution requires manual workflow_dispatch WITH BOTH authorize_funded_run=true AND
+#     mode=pay (or cdm=pay), running in the isolated rig_funded job.
+#   - Funded and unfunded runs are reported separately in workflow summaries and public history.
+#
+# Job isolation (SEC-02):
+#   rig         unfunded dry-run job (scheduled + default dispatch). No environment, no payer keys,
+#               contents: read. Hands redacted results folder to publish as an artifact.
+#   rig_funded  manual funded-only job (explicitly authorized workflow_dispatch). Holds the
+#               agent-acceptance-rig environment secrets, contents: read.
+#   publish     publishes that artifact to the rig-results branch (contents: write). Uses no rig
+#               secrets and no environment, and never runs rig code.
 
 on:
   schedule:
-    - cron: "17 9 * * *" # 09:17 UTC, 2:17 AM in Denver
+    - cron: "17 9 * * *" # 09:17 UTC, 2:17 AM in Denver (always unfunded dry_run)
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto pays only when the payer secret exists; dry_run never signs"
+        description: "dry_run (permanent default) never signs or pays; pay requires authorize_funded_run=true"
         type: choice
-        options: [auto, dry_run]
-        default: auto
+        options: [dry_run, pay]
+        default: dry_run
+      authorize_funded_run:
+        description: "Explicit manual authorization required for ANY funded execution (mode=pay or cdm=pay). Scheduled runs are always unfunded."
+        type: boolean
+        default: false
       product:
-        description: "which product's preview to buy (auto rotates by UTC day)"
+        description: "which product's preview to check (auto rotates by UTC day)"
         type: choice
         options: [auto, synthetic-call-leads-dataset-v1, synthetic-sports-predictions-dataset-v1, synthetic-login-risk-dataset-v1]
         default: auto
       cdm:
-        description: "also run the CDM legs (off by default; on demand only). pay buys only if CDM is payable and the payer secrets exist"
+        description: "also run the CDM legs (off by default; on demand only). pay requires authorize_funded_run=true"
         type: choice
         options: ["off", "dry_run", "pay"]
         default: "off"
@@ -46,13 +58,195 @@ permissions:
   contents: read
 
 concurrency:
-  # One run at a time, never cancelled midway: a run may hold a signed authorization.
+  # One run at a time, never cancelled midway: a funded run may hold a signed authorization.
   group: agent-acceptance-rig
   cancel-in-progress: false
 
 jobs:
   rig:
-    if: github.repository == 'certifieddata/certifieddata-agent-commerce-public' && github.ref == 'refs/heads/main'
+    name: Acceptance rig (unfunded dry-run)
+    if: >-
+      github.repository == 'certifieddata/certifieddata-agent-commerce-public' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || !(github.event_name == 'workflow_dispatch' && inputs.authorize_funded_run == true && (inputs.mode == 'pay' || inputs.cdm == 'pay')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # No environment and no payer private key secrets in scheduled/unfunded runs.
+    permissions:
+      contents: read # cannot push; publishing happens in the separate publish job
+      id-token: write # keyless signing of each result (Sigstore)
+      attestations: write
+    outputs:
+      funding: unfunded
+      rig_outcome: ${{ steps.rig.outcome }}
+      stripe_outcome: ${{ steps.stripe.outcome }}
+      cdm_direct_outcome: ${{ steps.cdm_direct.outcome }}
+      cdm_stripe_outcome: ${{ steps.cdm_stripe.outcome }}
+      run_id: ${{ steps.rig.outputs.run_id }}
+      overall: ${{ steps.rig.outputs.overall }}
+      stripe_overall: ${{ steps.stripe.outputs.overall }}
+      has_results: ${{ steps.rig.outputs.run_id != '' || steps.stripe.outputs.run_id != '' || steps.cdm_direct.outputs.run_id != '' || steps.cdm_stripe.outputs.run_id != '' }}
+      artifact_name: rig-results-publish-${{ github.run_id }}-${{ github.run_attempt }}
+    defaults:
+      run:
+        working-directory: rig/agent-acceptance
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Verify no payer private key is present in unfunded job
+        run: |
+          if [ -n "${RIG_PAYER_PRIVATE_KEY:-}" ]; then
+            echo "::error::RIG_PAYER_PRIVATE_KEY must never be present in scheduled or unfunded dry-run jobs."
+            exit 1
+          fi
+
+      - name: Install (lockfile, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Browser and ffmpeg for the run video
+        run: |
+          npx playwright install --with-deps chromium-headless-shell
+          sudo apt-get install -y --no-install-recommends ffmpeg >/dev/null
+
+      # Read the published log so new entries chain onto it. Files only: no worktree, no push credentials.
+      - name: Load the published results log (read only)
+        working-directory: .
+        run: |
+          mkdir -p results
+          if git fetch --depth=1 origin rig-results && git cat-file -e FETCH_HEAD:agent-acceptance-rig 2>/dev/null; then
+            git archive FETCH_HEAD agent-acceptance-rig | tar -x -C results
+          else
+            mkdir -p results/agent-acceptance-rig
+          fi
+          if git rev-parse -q --verify FETCH_HEAD >/dev/null 2>&1 && [ -d results/agent-acceptance-rig ]; then
+            git rev-parse FETCH_HEAD > results/.rig-results-base
+          else
+            echo none > results/.rig-results-base
+          fi
+
+      - name: Run the rig (unfunded dry_run, $0.00)
+        id: rig
+        continue-on-error: true
+        env:
+          RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
+          RIG_MODE: dry_run
+          RIG_FUNDED_AUTHORIZED: "false"
+          RIG_PRODUCT: ${{ inputs.product || 'auto' }}
+        run: node run.mjs
+
+      - name: Run the Stripe leg (unfunded dry_run, $0.00)
+        id: stripe
+        continue-on-error: true
+        env:
+          RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
+          RIG_MODE: dry_run
+          RIG_PRODUCT: ${{ inputs.product || 'auto' }}
+        run: node stripe-run.mjs
+
+      - name: Run the CDM direct legs (unfunded dry_run)
+        id: cdm_direct
+        if: github.event_name == 'workflow_dispatch' && inputs.cdm == 'dry_run'
+        continue-on-error: true
+        env:
+          RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
+          RIG_MODE: dry_run
+          RIG_FUNDED_AUTHORIZED: "false"
+          RIG_CDM_PRODUCTS: ${{ inputs.cdm_products || 'three' }}
+        run: node cdm-run.mjs
+
+      - name: Run the CDM Stripe stablecoin legs (unfunded dry_run)
+        id: cdm_stripe
+        if: github.event_name == 'workflow_dispatch' && inputs.cdm == 'dry_run'
+        continue-on-error: true
+        env:
+          RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
+          RIG_MODE: dry_run
+          RIG_FUNDED_AUTHORIZED: "false"
+          RIG_CDM_STRIPE_PRICE_CENTS: ${{ inputs.cdm_stripe_price_cents || '1' }}
+          RIG_CDM_PRODUCTS: ${{ inputs.cdm_products || 'three' }}
+        run: node cdm-run.mjs --stripe
+
+      - name: Write funded vs unfunded workflow summary
+        if: always()
+        working-directory: .
+        run: |
+          node -e '
+            const fs = require("fs");
+            const logPath = "results/agent-acceptance-rig/log.json";
+            const log = fs.existsSync(logPath) ? JSON.parse(fs.readFileSync(logPath, "utf8")) : { counts: null, runs: [] };
+            const c = log.counts || { total: log.runs.length, funded: 0, unfunded: 0 };
+            const lines = [
+              "## Agent Acceptance Rig Summary",
+              "",
+              "- **This run funding status:** UNFUNDED (`dry_run`, **$0.00 spent**, no payer private key mounted)",
+              "- **Trigger:** `" + process.env.GITHUB_EVENT_NAME + "`",
+              "- **x402 leg:** `" + (process.env.RIG_OVERALL || "unknown") + "` (run `" + (process.env.RIG_RUN_ID || "none") + "`)",
+              "- **Stripe leg:** `" + (process.env.STRIPE_OVERALL || "unknown") + "`",
+              "",
+              "### Public History Breakdown (Funded vs Unfunded)",
+              "| Category | Run Count | Latest Run ID |",
+              "|---|---:|---|",
+              "| Funded (`paid`) | " + c.funded + " | `" + (log.latest_funded_run_id || "none") + "` |",
+              "| Unfunded (`dry_run` / `test_mode`) | " + c.unfunded + " | `" + (log.latest_unfunded_run_id || "none") + "` |",
+              "| **Total** | **" + c.total + "** | |",
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          '
+        env:
+          RIG_OVERALL: ${{ steps.rig.outputs.overall }}
+          RIG_RUN_ID: ${{ steps.rig.outputs.run_id }}
+          STRIPE_OVERALL: ${{ steps.stripe.outputs.overall }}
+
+      - name: Sign the results (GitHub artifact attestation)
+        if: steps.rig.outputs.result_path != '' || steps.stripe.outputs.result_path != '' || steps.cdm_direct.outputs.result_path != '' || steps.cdm_stripe.outputs.result_path != ''
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: |
+            ${{ steps.rig.outputs.result_path }}
+            ${{ steps.stripe.outputs.result_path }}
+            ${{ steps.cdm_direct.outputs.result_paths || steps.cdm_direct.outputs.result_path }}
+            ${{ steps.cdm_stripe.outputs.result_paths || steps.cdm_stripe.outputs.result_path }}
+
+      - name: Save results as a run artifact
+        if: always() && (steps.rig.outputs.run_id != '' || steps.stripe.outputs.run_id != '' || steps.cdm_direct.outputs.run_id != '' || steps.cdm_stripe.outputs.run_id != '')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent-acceptance-rig-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/agent-acceptance-rig
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Hand results to the publish job
+        if: always() && (steps.rig.outputs.run_id != '' || steps.stripe.outputs.run_id != '' || steps.cdm_direct.outputs.run_id != '' || steps.cdm_stripe.outputs.run_id != '')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rig-results-publish-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Fail the job when a check failed
+        if: steps.rig.outcome != 'success' || steps.stripe.outcome != 'success' || steps.cdm_direct.outcome == 'failure' || steps.cdm_stripe.outcome == 'failure'
+        run: exit 1
+
+  rig_funded:
+    name: Acceptance rig (manually authorized funded run)
+    if: >-
+      github.repository == 'certifieddata/certifieddata-agent-commerce-public' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.authorize_funded_run == true &&
+      (inputs.mode == 'pay' || inputs.cdm == 'pay')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: agent-acceptance-rig
@@ -61,6 +255,7 @@ jobs:
       id-token: write # keyless signing of each result (Sigstore)
       attestations: write
     outputs:
+      funding: funded
       rig_outcome: ${{ steps.rig.outcome }}
       stripe_outcome: ${{ steps.stripe.outcome }}
       cdm_direct_outcome: ${{ steps.cdm_direct.outcome }}
@@ -93,7 +288,6 @@ jobs:
           npx playwright install --with-deps chromium-headless-shell
           sudo apt-get install -y --no-install-recommends ffmpeg >/dev/null
 
-      # Read the published log so new entries chain onto it. Files only: no worktree, no push credentials.
       - name: Load the published results log (read only)
         working-directory: .
         run: |
@@ -114,52 +308,79 @@ jobs:
         continue-on-error: true
         env:
           RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
-          RIG_MODE: ${{ inputs.mode || 'auto' }}
+          RIG_MODE: ${{ inputs.mode == 'pay' && 'pay' || 'dry_run' }}
+          RIG_FUNDED_AUTHORIZED: ${{ inputs.mode == 'pay' && 'true' || 'false' }}
           RIG_PRODUCT: ${{ inputs.product || 'auto' }}
-          RIG_PAYER_PRIVATE_KEY: ${{ secrets.RIG_PAYER_PRIVATE_KEY }}
+          RIG_PAYER_PRIVATE_KEY: ${{ inputs.mode == 'pay' && secrets.RIG_PAYER_PRIVATE_KEY || '' }}
           RIG_EXPECTED_PAYTO: ${{ secrets.RIG_EXPECTED_PAYTO }}
         run: node run.mjs
 
-      # Stripe leg (MPP, cards through Stripe). Never spends money: it pays only in Stripe test mode,
-      # when the server runs its Stripe sandbox and RIG_STRIPE_TEST_SECRET_KEY (sk_test_) is set.
-      # Publishes its own row (rail stripe_mpp) to the same log.
       - name: Run the Stripe leg
         id: stripe
         continue-on-error: true
         env:
           RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
-          RIG_MODE: ${{ inputs.mode || 'auto' }}
+          RIG_MODE: ${{ inputs.mode == 'pay' && 'auto' || 'dry_run' }}
           RIG_PRODUCT: ${{ inputs.product || 'auto' }}
           RIG_STRIPE_TEST_SECRET_KEY: ${{ secrets.RIG_STRIPE_TEST_SECRET_KEY }}
         run: node stripe-run.mjs
 
-      # CDM legs: the three $0.01 micro products (notarization, action attestation, micro dataset) on the
-      # direct x402 rail, then the same three on the Stripe stablecoin rail as a separate check. On demand only, so the nightly log is unchanged unless someone asks.
-      # While CDM is paused both legs record skips and sign nothing. Same log, same internal self-test label.
       - name: Run the CDM direct legs ($0.01, three micro products)
         id: cdm_direct
-        if: github.event_name == 'workflow_dispatch' && (inputs.cdm == 'dry_run' || inputs.cdm == 'pay')
+        if: inputs.cdm == 'dry_run' || inputs.cdm == 'pay'
         continue-on-error: true
         env:
           RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
-          RIG_MODE: ${{ inputs.cdm == 'pay' && 'auto' || 'dry_run' }}
-          RIG_PAYER_PRIVATE_KEY: ${{ secrets.RIG_PAYER_PRIVATE_KEY }}
+          RIG_MODE: ${{ inputs.cdm == 'pay' && 'pay' || 'dry_run' }}
+          RIG_FUNDED_AUTHORIZED: ${{ inputs.cdm == 'pay' && 'true' || 'false' }}
+          RIG_PAYER_PRIVATE_KEY: ${{ inputs.cdm == 'pay' && secrets.RIG_PAYER_PRIVATE_KEY || '' }}
           RIG_EXPECTED_PAYTO: ${{ secrets.RIG_EXPECTED_PAYTO }}
           RIG_CDM_PRODUCTS: ${{ inputs.cdm_products || 'three' }}
         run: node cdm-run.mjs
 
       - name: Run the CDM Stripe stablecoin legs (explicit expected price, three micro products)
         id: cdm_stripe
-        if: github.event_name == 'workflow_dispatch' && (inputs.cdm == 'dry_run' || inputs.cdm == 'pay')
+        if: inputs.cdm == 'dry_run' || inputs.cdm == 'pay'
         continue-on-error: true
         env:
           RESULTS_DIR: ${{ github.workspace }}/results/agent-acceptance-rig
-          RIG_MODE: ${{ inputs.cdm == 'pay' && 'auto' || 'dry_run' }}
-          RIG_PAYER_PRIVATE_KEY: ${{ secrets.RIG_PAYER_PRIVATE_KEY }}
+          RIG_MODE: ${{ inputs.cdm == 'pay' && 'pay' || 'dry_run' }}
+          RIG_FUNDED_AUTHORIZED: ${{ inputs.cdm == 'pay' && 'true' || 'false' }}
+          RIG_PAYER_PRIVATE_KEY: ${{ inputs.cdm == 'pay' && secrets.RIG_PAYER_PRIVATE_KEY || '' }}
           RIG_CDM_STRIPE_EXPECTED_PAYTO: ${{ secrets.RIG_CDM_STRIPE_EXPECTED_PAYTO }}
           RIG_CDM_STRIPE_PRICE_CENTS: ${{ inputs.cdm_stripe_price_cents || '1' }}
           RIG_CDM_PRODUCTS: ${{ inputs.cdm_products || 'three' }}
         run: node cdm-run.mjs --stripe
+
+      - name: Write funded vs unfunded workflow summary
+        if: always()
+        working-directory: .
+        run: |
+          node -e '
+            const fs = require("fs");
+            const logPath = "results/agent-acceptance-rig/log.json";
+            const log = fs.existsSync(logPath) ? JSON.parse(fs.readFileSync(logPath, "utf8")) : { counts: null, runs: [] };
+            const c = log.counts || { total: log.runs.length, funded: 0, unfunded: 0 };
+            const lines = [
+              "## Agent Acceptance Rig Summary",
+              "",
+              "- **This run funding status:** FUNDED (explicit manual `workflow_dispatch` authorization)",
+              "- **x402 leg:** `" + (process.env.RIG_OVERALL || "unknown") + "` (run `" + (process.env.RIG_RUN_ID || "none") + "`)",
+              "- **Stripe leg:** `" + (process.env.STRIPE_OVERALL || "unknown") + "`",
+              "",
+              "### Public History Breakdown (Funded vs Unfunded)",
+              "| Category | Run Count | Latest Run ID |",
+              "|---|---:|---|",
+              "| Funded (`paid`) | " + c.funded + " | `" + (log.latest_funded_run_id || "none") + "` |",
+              "| Unfunded (`dry_run` / `test_mode`) | " + c.unfunded + " | `" + (log.latest_unfunded_run_id || "none") + "` |",
+              "| **Total** | **" + c.total + "** | |",
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          '
+        env:
+          RIG_OVERALL: ${{ steps.rig.outputs.overall }}
+          RIG_RUN_ID: ${{ steps.rig.outputs.run_id }}
+          STRIPE_OVERALL: ${{ steps.stripe.outputs.overall }}
 
       - name: Sign the results (GitHub artifact attestation)
         if: steps.rig.outputs.result_path != '' || steps.stripe.outputs.result_path != '' || steps.cdm_direct.outputs.result_path != '' || steps.cdm_stripe.outputs.result_path != ''
@@ -171,8 +392,6 @@ jobs:
             ${{ steps.cdm_direct.outputs.result_paths || steps.cdm_direct.outputs.result_path }}
             ${{ steps.cdm_stripe.outputs.result_paths || steps.cdm_stripe.outputs.result_path }}
 
-      # Keep a downloadable copy of every result on the workflow run itself, so the
-      # proof survives even if the push to rig-results below fails.
       - name: Save results as a run artifact
         if: always() && (steps.rig.outputs.run_id != '' || steps.stripe.outputs.run_id != '' || steps.cdm_direct.outputs.run_id != '' || steps.cdm_stripe.outputs.run_id != '')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -182,7 +401,6 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      # Hand the redacted results folder (plus the base commit it was chained onto) to the publish job.
       - name: Hand results to the publish job
         if: always() && (steps.rig.outputs.run_id != '' || steps.stripe.outputs.run_id != '' || steps.cdm_direct.outputs.run_id != '' || steps.cdm_stripe.outputs.run_id != '')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -199,11 +417,11 @@ jobs:
 
   publish:
     name: Publish to rig-results
-    needs: rig
-    # Runs even when a rig check failed, as long as a leg wrote results (same as before the split).
+    needs: [rig, rig_funded]
+    # Runs even when a rig check failed, as long as whichever rig job ran wrote results.
     if: >-
-      always() && needs.rig.result != 'skipped' && needs.rig.result != 'cancelled' &&
-      needs.rig.outputs.has_results == 'true' &&
+      always() &&
+      (needs.rig.outputs.has_results == 'true' || needs.rig_funded.outputs.has_results == 'true') &&
       github.repository == 'certifieddata/certifieddata-agent-commerce-public' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -217,7 +435,7 @@ jobs:
       - name: Download results from the rig job
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: ${{ needs.rig.outputs.artifact_name }}
+          name: ${{ needs.rig.outputs.has_results == 'true' && needs.rig.outputs.artifact_name || needs.rig_funded.outputs.artifact_name }}
           path: incoming
 
       - name: Check out the results branch
@@ -248,9 +466,10 @@ jobs:
       - name: Publish to rig-results
         working-directory: results
         env:
-          RUN_ID: ${{ needs.rig.outputs.run_id }}
-          OVERALL: ${{ needs.rig.outputs.overall }}
-          STRIPE_OVERALL: ${{ needs.rig.outputs.stripe_overall }}
+          FUNDING: ${{ needs.rig.outputs.has_results == 'true' && 'unfunded' || 'funded' }}
+          RUN_ID: ${{ needs.rig.outputs.has_results == 'true' && needs.rig.outputs.run_id || needs.rig_funded.outputs.run_id }}
+          OVERALL: ${{ needs.rig.outputs.has_results == 'true' && needs.rig.outputs.overall || needs.rig_funded.outputs.overall }}
+          STRIPE_OVERALL: ${{ needs.rig.outputs.has_results == 'true' && needs.rig.outputs.stripe_overall || needs.rig_funded.outputs.stripe_overall }}
         run: |
           git config user.name "certifieddata-acceptance-rig"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -259,9 +478,7 @@ jobs:
             echo "No result changes to publish."
             exit 0
           fi
-          git commit -m "rig: run $RUN_ID ($OVERALL; stripe leg $STRIPE_OVERALL)"
-          # A push can fail on a transient network timeout or because another run
-          # updated rig-results first. Retry, and rebase onto the remote each time.
+          git commit -m "rig(${FUNDING}): run ${RUN_ID} (${OVERALL}; stripe leg ${STRIPE_OVERALL})"
           pushed=false
           for attempt in 1 2 3 4 5; do
             if git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 push origin HEAD:rig-results; then
@@ -285,8 +502,10 @@ jobs:
               exit 1
             fi
           fi
-          echo "Published results to rig-results at $local_sha."
+          echo "Published ${FUNDING} results to rig-results at $local_sha."
 
       - name: Fail the job when a rig check failed
-        if: needs.rig.outputs.rig_outcome != 'success' || needs.rig.outputs.stripe_outcome != 'success' || needs.rig.outputs.cdm_direct_outcome == 'failure' || needs.rig.outputs.cdm_stripe_outcome == 'failure'
+        if: >-
+          (needs.rig.outputs.has_results == 'true' && (needs.rig.outputs.rig_outcome != 'success' || needs.rig.outputs.stripe_outcome != 'success' || needs.rig.outputs.cdm_direct_outcome == 'failure' || needs.rig.outputs.cdm_stripe_outcome == 'failure')) ||
+          (needs.rig_funded.outputs.has_results == 'true' && (needs.rig_funded.outputs.rig_outcome != 'success' || needs.rig_funded.outputs.stripe_outcome != 'success' || needs.rig_funded.outputs.cdm_direct_outcome == 'failure' || needs.rig_funded.outputs.cdm_stripe_outcome == 'failure'))
         run: exit 1
