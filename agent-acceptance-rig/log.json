@@ -1,22 +1,104 @@
 {
   "schema": "certifieddata.agent-acceptance-rig.log.v1",
   "framing": "Internal self-test run by CertifiedData against its own live endpoint, with its own test wallet. It is not independent adoption, not a customer purchase, and not a Transaction Zero or Standard Zero milestone.",
-  "generated_at": "2026-12-26T09:19:44.286Z",
+  "generated_at": "2026-12-27T09:19:48.746Z",
   "source_repo": "https://github.com/certifieddata/certifieddata-agent-commerce-public",
   "verify_signature": "gh attestation verify runs/<run_id>/result.json --repo certifieddata/certifieddata-agent-commerce-public",
   "counts": {
-    "total": 82,
+    "total": 84,
     "funded": 26,
-    "unfunded": 56,
+    "unfunded": 58,
     "by_mode": {
       "paid": 26,
-      "dry_run": 56,
+      "dry_run": 58,
       "test_mode": 0
     }
   },
   "latest_funded_run_id": "2026-12-22T09-20-27Z-51020620941",
-  "latest_unfunded_run_id": "2026-12-26T09-19-43Z-stripe-51927186166",
+  "latest_unfunded_run_id": "2026-12-27T09-19-48Z-stripe-52087018502",
   "runs": [
+    {
+      "run_id": "2026-12-27T09-19-48Z-stripe-52087018502",
+      "rail": "stripe_mpp",
+      "started_at": "2026-12-27T09:19:48.267Z",
+      "finished_at": "2026-12-27T09:19:48.746Z",
+      "mode": "dry_run",
+      "funding": "unfunded",
+      "overall": "dry_run_pass",
+      "product": {
+        "slug": "synthetic-call-leads-dataset-v1",
+        "title": "Synthetic Inbound Call Leads (50k rows)",
+        "url": "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1"
+      },
+      "dataset": null,
+      "amount_usd": null,
+      "network": null,
+      "tx_hash": null,
+      "basescan_url": null,
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "not run (Stripe off)",
+      "replay": "not run",
+      "checks": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 8
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-27T09-19-48Z-stripe-52087018502/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-27T09-19-48Z-stripe-52087018502/report.html"
+      },
+      "result_sha256": "6960eee97066e3ad4aba34d47129f838cb339a1b7ea305dbf62889a417db70ed",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/52087018502",
+      "prev_entry_sha256": "5c4a9c7b9fbe1fd1d094511145a049e2655d160f783a5808033e1d63a5e24295",
+      "entry_sha256": "627f78200f7add949fe6c7e319df12ca12217f491329469274a1cdde0bae808f"
+    },
+    {
+      "run_id": "2026-12-27T09-19-22Z-52087018502",
+      "rail": "x402_base",
+      "started_at": "2026-12-27T09:19:22.844Z",
+      "finished_at": "2026-12-27T09:19:25.770Z",
+      "mode": "dry_run",
+      "funding": "unfunded",
+      "overall": "dry_run_pass",
+      "product": {
+        "slug": "synthetic-call-leads-dataset-v1",
+        "title": "Synthetic Inbound Call Leads (50k rows)",
+        "url": "https://certifieddata.io/artifacts/synthetic-call-leads-dataset-v1"
+      },
+      "dataset": {
+        "name": "synthetic-call-leads-dataset-v1",
+        "version": "sha256-77b6200e98e1"
+      },
+      "amount_usd": null,
+      "network": "eip155:8453",
+      "tx_hash": null,
+      "basescan_url": null,
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": "bb0a50ae-292f-4c82-96d7-4da07b1cbc51",
+      "cdr_record_sha256": "693e065eaa63212107e5131b26c4e67e62517db0a007f7005002fa07e86a73ab",
+      "verification": "not run (dry run)",
+      "replay": "not run (dry run)",
+      "checks": {
+        "passed": 24,
+        "failed": 0,
+        "skipped": 10
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-27T09-19-22Z-52087018502/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-27T09-19-22Z-52087018502/report.html",
+        "cast": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-27T09-19-22Z-52087018502/terminal.cast",
+        "video_mp4": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-27T09-19-22Z-52087018502/run.mp4",
+        "video_gif": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-27T09-19-22Z-52087018502/run.gif"
+      },
+      "result_sha256": "65fcfa47127e0281dcaa2312fef75e841c142fbc7007785ad6fbb264bd2807e2",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/52087018502",
+      "prev_entry_sha256": "85e5032f9c3c892240b6b83911f00637e6ce04b7892334d080d53a170a05a1a1",
+      "entry_sha256": "5c4a9c7b9fbe1fd1d094511145a049e2655d160f783a5808033e1d63a5e24295"
+    },
     {
       "run_id": "2026-12-26T09-19-43Z-stripe-51927186166",
       "rail": "stripe_mpp",
