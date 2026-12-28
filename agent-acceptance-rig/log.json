@@ -1,22 +1,104 @@
 {
   "schema": "certifieddata.agent-acceptance-rig.log.v1",
   "framing": "Internal self-test run by CertifiedData against its own live endpoint, with its own test wallet. It is not independent adoption, not a customer purchase, and not a Transaction Zero or Standard Zero milestone.",
-  "generated_at": "2026-12-27T09:19:48.746Z",
+  "generated_at": "2026-12-28T09:23:56.082Z",
   "source_repo": "https://github.com/certifieddata/certifieddata-agent-commerce-public",
   "verify_signature": "gh attestation verify runs/<run_id>/result.json --repo certifieddata/certifieddata-agent-commerce-public",
   "counts": {
-    "total": 84,
+    "total": 86,
     "funded": 26,
-    "unfunded": 58,
+    "unfunded": 60,
     "by_mode": {
       "paid": 26,
-      "dry_run": 58,
+      "dry_run": 60,
       "test_mode": 0
     }
   },
   "latest_funded_run_id": "2026-12-22T09-20-27Z-51020620941",
-  "latest_unfunded_run_id": "2026-12-27T09-19-48Z-stripe-52087018502",
+  "latest_unfunded_run_id": "2026-12-28T09-23-55Z-stripe-52265288445",
   "runs": [
+    {
+      "run_id": "2026-12-28T09-23-55Z-stripe-52265288445",
+      "rail": "stripe_mpp",
+      "started_at": "2026-12-28T09:23:55.220Z",
+      "finished_at": "2026-12-28T09:23:56.082Z",
+      "mode": "dry_run",
+      "funding": "unfunded",
+      "overall": "dry_run_pass",
+      "product": {
+        "slug": "synthetic-sports-predictions-dataset-v1",
+        "title": "Synthetic Sports Predictions and Outcomes (100k rows)",
+        "url": "https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1"
+      },
+      "dataset": null,
+      "amount_usd": null,
+      "network": null,
+      "tx_hash": null,
+      "basescan_url": null,
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": null,
+      "cdr_record_sha256": null,
+      "verification": "not run (Stripe off)",
+      "replay": "not run",
+      "checks": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 8
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-28T09-23-55Z-stripe-52265288445/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-28T09-23-55Z-stripe-52265288445/report.html"
+      },
+      "result_sha256": "53e83f2bb369c7331fa14b5d9f76dfa363606658a1daf3939b70cd330c7a1036",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/52265288445",
+      "prev_entry_sha256": "33bfec23ab1c4cef03ef1de591bb01b7ce81382c8cc060e40d9d4c67fe4c6f68",
+      "entry_sha256": "10b56433c46c5a881ff41f6eb45170e06a428024e064093a7670954262d76e4f"
+    },
+    {
+      "run_id": "2026-12-28T09-23-27Z-52265288445",
+      "rail": "x402_base",
+      "started_at": "2026-12-28T09:23:27.437Z",
+      "finished_at": "2026-12-28T09:23:31.641Z",
+      "mode": "dry_run",
+      "funding": "unfunded",
+      "overall": "dry_run_pass",
+      "product": {
+        "slug": "synthetic-sports-predictions-dataset-v1",
+        "title": "Synthetic Sports Predictions and Outcomes (100k rows)",
+        "url": "https://certifieddata.io/artifacts/synthetic-sports-predictions-dataset-v1"
+      },
+      "dataset": {
+        "name": "synthetic-sports-predictions-dataset-v1",
+        "version": "sha256-687f928f4656"
+      },
+      "amount_usd": null,
+      "network": "eip155:8453",
+      "tx_hash": null,
+      "basescan_url": null,
+      "receipt_id": null,
+      "buyer_receipt_id": null,
+      "cdr_record_id": "f73df68a-010f-405c-921b-e5d9963d647a",
+      "cdr_record_sha256": "6aa4798796c8b89cb39e8f64c303698424e1cba6b9f25aaa3504dbc7e51a14e3",
+      "verification": "not run (dry run)",
+      "replay": "not run (dry run)",
+      "checks": {
+        "passed": 24,
+        "failed": 0,
+        "skipped": 10
+      },
+      "files": {
+        "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-28T09-23-27Z-52265288445/result.json",
+        "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-28T09-23-27Z-52265288445/report.html",
+        "cast": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-28T09-23-27Z-52265288445/terminal.cast",
+        "video_mp4": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-28T09-23-27Z-52265288445/run.mp4",
+        "video_gif": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-28T09-23-27Z-52265288445/run.gif"
+      },
+      "result_sha256": "c5655368d73a986c2d7ccd0f1f2d016f162b531d34762855b194ed889a6f515b",
+      "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/52265288445",
+      "prev_entry_sha256": "627f78200f7add949fe6c7e319df12ca12217f491329469274a1cdde0bae808f",
+      "entry_sha256": "33bfec23ab1c4cef03ef1de591bb01b7ce81382c8cc060e40d9d4c67fe4c6f68"
+    },
     {
       "run_id": "2026-12-27T09-19-48Z-stripe-52087018502",
       "rail": "stripe_mpp",
