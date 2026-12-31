@@ -1,0 +1,50 @@
+{
+  "evidence": {
+    "payload": {
+      "kind": "executed_task",
+      "key_id": "cdm-evidence-ed25519-2026-12",
+      "keys_url": "https://certifieddata.io/.well-known/signing-keys.json",
+      "spec_url": "https://certifieddata.io/spec/evidence/v1/README.md",
+      "assertion": "submitted_digest",
+      "record_id": "96db0bbd1aca966c4f9a55785e774c2e5dfff631ec1d2d4802aa475a089e5ca4",
+      "observed_at": "2026-12-31T02:14:13.926Z",
+      "issuer_origin": "https://certifieddata.io",
+      "schema_version": "certifieddata.portable_evidence.v1",
+      "subject_sha256": "7e1b3a95383b962add7e438c5b93a20f21b9a4e1afc5c6df84cf706af6d443d1",
+      "parent_record_sha256s": []
+    },
+    "signature": "fwu55KcFWCHU5itnUeDiO0ngpbKtNpQfcluZhqNsPArXNhc/09P042CrHCJ7NqBNFFTgvvfQ5tpBRjGAv26mCQ==",
+    "record_sha256": "dcd3cbd1045ae7617e94b82fab821c4e0e7cdd4844e9b30c6a9da2a551f35533",
+    "signature_alg": "Ed25519",
+    "canonical_payload": "{\"assertion\":\"submitted_digest\",\"issuer_origin\":\"https://certifieddata.io\",\"key_id\":\"cdm-evidence-ed25519-2026-12\",\"keys_url\":\"https://certifieddata.io/.well-known/signing-keys.json\",\"kind\":\"executed_task\",\"observed_at\":\"2026-12-31T02:14:13.926Z\",\"parent_record_sha256s\":[],\"record_id\":\"96db0bbd1aca966c4f9a55785e774c2e5dfff631ec1d2d4802aa475a089e5ca4\",\"schema_version\":\"certifieddata.portable_evidence.v1\",\"spec_url\":\"https://certifieddata.io/spec/evidence/v1/README.md\",\"subject_sha256\":\"7e1b3a95383b962add7e438c5b93a20f21b9a4e1afc5c6df84cf706af6d443d1\"}"
+  },
+  "share": {
+    "artifact_sha256": "7e1b3a95383b962add7e438c5b93a20f21b9a4e1afc5c6df84cf706af6d443d1",
+    "record_sha256": "dcd3cbd1045ae7617e94b82fab821c4e0e7cdd4844e9b30c6a9da2a551f35533",
+    "issuer": {
+      "origin": "https://certifieddata.io",
+      "key_id": "cdm-evidence-ed25519-2026-12",
+      "keys_url": "https://certifieddata.io/.well-known/signing-keys.json"
+    },
+    "parent_record_sha256s": [],
+    "verification": {
+      "command": "node verify.mjs evidence.json artifact.bin issuer.keys.json",
+      "price_usd": "0.00",
+      "account_required": false,
+      "network_required_after_trust_setup": false
+    },
+    "discovery": {
+      "spec_url": "https://certifieddata.io/spec/evidence/v1/README.md",
+      "verifier_url": "https://certifieddata.io/spec/evidence/v1/verify.mjs",
+      "schema_url": "https://certifieddata.io/spec/evidence/v1/schema.json",
+      "keys_url": "https://certifieddata.io/.well-known/signing-keys.json",
+      "badge_url": "https://certifieddata.io/spec/evidence/v1/evidence-attached.svg"
+    },
+    "badge": {
+      "html": "<a href=\"https://certifieddata.io/spec/evidence/v1/README.md\"><img src=\"https://certifieddata.io/spec/evidence/v1/evidence-attached.svg\" alt=\"Evidence attached for artifact 7e1b3a95383b962add7e438c5b93a20f21b9a4e1afc5c6df84cf706af6d443d1. This image does not mean the record has been checked.\"></a>",
+      "markdown": "[![Evidence attached for artifact 7e1b3a95383b962add7e438c5b93a20f21b9a4e1afc5c6df84cf706af6d443d1. This image does not mean the record has been checked.](https://certifieddata.io/spec/evidence/v1/evidence-attached.svg)](https://certifieddata.io/spec/evidence/v1/README.md)"
+    },
+    "description": "Portable evidence is a signed record that an issuer accepted a digest at a stated time. The signature and the artifact bytes can be checked locally with the published verifier and a trusted key list. An unchanged record can travel with the artifact without an account or another purchase."
+  },
+  "note": "Internal self-test delivery. No payment header or receipt is stored here."
+}
