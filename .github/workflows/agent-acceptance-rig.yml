@@ -49,9 +49,9 @@ on:
         options: ["1", "2"]
         default: "1"
       cdm_products:
-        description: "which CDM products the CDM legs check: three (notarization, attestation, micro dataset) or evidence (Portable Consequential Evidence only)"
+        description: "which CDM products the CDM legs check: three (notarization, attestation, micro dataset), remaining (attestation and micro dataset only) or evidence (Portable Consequential Evidence only)"
         type: choice
-        options: [three, evidence]
+        options: [three, remaining, evidence]
         default: three
 
 permissions:

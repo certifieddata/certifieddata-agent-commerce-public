@@ -22,14 +22,19 @@ import { hasPinnedCdmVerifier } from "./lib/cdm-verify-child.mjs";
 import {
   CDM_ORIGIN, CDM_VERIFIER_SOURCE, CDM_RAILS, CDM_PRODUCT_ORDER, CDM_SELECTABLE_PRODUCTS, cdmProduct, cdmRequestBody, cdmProductPath, cdmArtifactDigest, fetchCdmCatalog, checkCdmCatalog,
   fetchCdmChallenge, validateCdmChallenge, makeCdmClient, signCdmHeader, paidCdmPost, checkCdmSettled, checkCdmDelivery, verifyCdmEvidenceOffline, checkCdmReplay,
+  checkCdmUnauthorizedReplay,
 } from "./lib/cdm.mjs";
+import { extractRedeliveryToken } from "./lib/pay.mjs";
 
 const env = process.env;
 const railKey = process.argv.includes("--stripe") ? "stripe" : "direct";
 const rail = CDM_RAILS[railKey];
 const only = process.argv.find((a) => a.startsWith("--product="))?.slice("--product=".length) ?? (env.RIG_CDM_PRODUCTS === "evidence" ? "evidence" : null);
 if (only && !CDM_SELECTABLE_PRODUCTS.includes(only)) { console.error("unknown --product " + only); process.exit(2); }
-const products = only ? [only] : [...CDM_PRODUCT_ORDER];
+// "remaining" checks only the attestation and micro dataset, for example to finish a run that
+// already bought the notarization. Same per-purchase caps and one authorization per product.
+const remainingOnly = !only && env.RIG_CDM_PRODUCTS === "remaining";
+const products = only ? [only] : remainingOnly ? CDM_PRODUCT_ORDER.filter((k) => k !== "notarize") : [...CDM_PRODUCT_ORDER];
 const { log } = makeLog();
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").replace(/-\d{3}Z$/, "Z");
 const resultsDir = resolve(env.RESULTS_DIR || "out/agent-acceptance-rig");
@@ -69,15 +74,17 @@ async function runProduct(productKey) {
   log("· " + product.title + " (" + product.id + ") · run " + runId);
   log("endpoint: " + product.method + " " + CDM_ORIGIN + path + (productKey === "dataset" ? "" : " · artifact sha256 " + cdmArtifactDigest().slice(0, 12) + "… (hashed locally)"));
 
+  let challengePayTo = null;
+  let ch = null, v = { rows: [], requirement: null, paused: false };
+  let tx = null, evidenceDoc = null, verification = "not run", replayNote = "not run";
+  try {
   const c = checkCdmCatalog(catalog, railKey, productKey);
   add(c.rows);
 
-  let ch = null, v = { rows: [], requirement: null, paused: false };
   try { ch = await fetchCdmChallenge(railKey, productKey); v = validateCdmChallenge(ch, railKey, expectedPayTo); add(v.rows); }
   catch (e) { add(check("cdm.challenge", "Unpaid request gets HTTP 402", "fail", e.message)); }
-  const challengePayTo = ch?.paymentRequired?.accepts?.[0]?.payTo ?? null;
+  challengePayTo = ch?.paymentRequired?.accepts?.[0]?.payTo ?? null;
 
-  let tx = null, evidenceDoc = null, verification = "not run", replayNote = "not run";
   const pinOk = hasPinnedCdmVerifier();
   add(check("cdm.verifier.pin", "Local verifier bytes match the reviewed SHA-256 pin", pinOk ? "pass" : "fail", pinOk ? "pin matched" : "pin mismatch; no payment authorized"));
   if (!pinOk) add(skipPaid("not paid: verifier integrity check failed"));
@@ -138,6 +145,11 @@ async function runProduct(productKey) {
         add(check("cdm.client.limits", "Client signed at most one authorization, capped at " + rail.maxPerPayment, authorizationsCreated() <= 1 ? "pass" : "fail", authorizationsCreated() + " authorization(s)"));
       }
     }
+  }
+
+  } catch (e) {
+    // Keep whatever this product already recorded (for example a settled purchase) instead of losing it.
+    add(check("cdm.run.error", "CDM checks for " + product.title + " completed without an unexpected error", "fail", "unexpected error: " + String(e?.name ?? "Error") + ": " + String(e?.message ?? e).slice(0, 200)));
   }
 
   const passed = checks.filter((x) => x.status === "pass").length;
