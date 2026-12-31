@@ -1,8 +1,8 @@
 {
-  "run_id": "2026-12-31T02-14-11Z-stripe-52884389954",
+  "run_id": "2026-12-31T02-17-39Z-stripe-52884882038",
   "rail": "stripe_mpp",
-  "started_at": "2026-12-31T02:14:11.244Z",
-  "finished_at": "2026-12-31T02:14:11.937Z",
+  "started_at": "2026-12-31T02:17:39.723Z",
+  "finished_at": "2026-12-31T02:17:40.325Z",
   "mode": "dry_run",
   "funding": "unfunded",
   "overall": "dry_run_pass",
@@ -28,11 +28,11 @@
     "skipped": 8
   },
   "files": {
-    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-31T02-14-11Z-stripe-52884389954/result.json",
-    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-31T02-14-11Z-stripe-52884389954/report.html"
+    "result": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-31T02-17-39Z-stripe-52884882038/result.json",
+    "report": "https://raw.githubusercontent.com/certifieddata/certifieddata-agent-commerce-public/rig-results/agent-acceptance-rig/runs/2026-12-31T02-17-39Z-stripe-52884882038/report.html"
   },
-  "result_sha256": "a12519874d4c7f5a8fdd1c389ef80e3ba59933cb7ca676cb0fc59a45220ee294",
-  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/52884389954",
-  "prev_entry_sha256": "f7d30e343c96b87f122d2f02d6007382f22b36d45f4d314182bc008d6096bc7b",
-  "entry_sha256": "5b75a290f4091361e780d7c083dffcf2062e2821989c451b6229cecfbd57077e"
+  "result_sha256": "4b8a60c93e9a73cd7276a4bef3a66ac78a6e8cfec2cb678b51f5bf3f679e2174",
+  "workflow_run_url": "https://github.com/certifieddata/certifieddata-agent-commerce-public/actions/runs/52884882038",
+  "prev_entry_sha256": "0099e16858866d2e572ff8b3b087f190788affa8f940d2e326b6f0e6446d0db7",
+  "entry_sha256": "72cbfd7f34a69fb41ec7cb2dfe5e7a7f2e252f40dad2e2b14e7cc2dd605a1028"
 }
