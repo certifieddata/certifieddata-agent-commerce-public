@@ -7,9 +7,9 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { privateKeyToAccount } from "viem/accounts";
-import { EXPECT, FRAMING, PRODUCTS, PRODUCTION_KEYS_URL, REDELIVERY_TOKEN_HEADER, isAddress, sameAddress, selectProduct } from "./lib/config.mjs";
+import { DATASET_PATH, EXPECT, FRAMING, PRODUCTS, PRODUCTION_KEYS_URL, REDELIVERY_TOKEN_HEADER, isAddress, sameAddress, selectProduct } from "./lib/config.mjs";
 import { check, makeLog, redact } from "./lib/util.mjs";
-import { fetchChallenge, validateChallenge } from "./lib/challenge.mjs";
+import { DEMO_VECTOR_KEYS_URL, fetchChallenge, validateChallenge, validateHeldPreview } from "./lib/challenge.mjs";
 import { makeRigClient, signHeader } from "./lib/client.mjs";
 import { paidGet, headerHash, extractRedeliveryToken, checkSettled, checkUnauthorizedReplay, checkReplay, checkLedger } from "./lib/pay.mjs";
 import { usdcBalance, waitForReceipt, checkTransfer, checkExplorer } from "./lib/onchain.mjs";
@@ -50,10 +50,21 @@ log(FRAMING);
 log("product: " + product.title + " · $0.05 x402 preview · " + product.url);
 log("mode: " + (wantPaid ? "funded paid run ($0.05 USDC, explicit manual authorization)" : "unfunded dry run ($0.00, nothing is signed or paid)"));
 
-// 1. Challenge
+// Held catalog previews (release 1b248b86): unpaid GET must be 503 preview_on_hold with no payment terms.
+// A 402 here is a failure, because it would mean a held preview is being sold again.
+// The $0.05 402 term checks run against the dataset demo, which is still payable.
+for (const held of PRODUCTS) {
+  try {
+    add(validateHeldPreview(await fetchChallenge(held.path), held.slug));
+  } catch (e) {
+    add(check("preview.hold", "Held preview " + held.slug + " returns 503 preview_on_hold with no payment terms", "fail", e.message));
+  }
+}
+
+// 1. Challenge: the $0.05 dataset demo, not a held preview.
 let ch = null, v = { rows: [], requirement: null, cdrInfo: null };
 try {
-  ch = await fetchChallenge(product.path);
+  ch = await fetchChallenge(DATASET_PATH);
   v = validateChallenge(ch, expectedPayTo);
   add(v.rows);
 } catch (e) {
@@ -65,13 +76,15 @@ const challengePayTo = ch?.paymentRequired?.accepts?.[0]?.payTo ?? null;
 // The record and receipt of a real product must be signed with CertifiedData's production keys.
 let keys = null, advertised = null;
 if (v.cdrInfo) {
-  const keysOk = v.cdrInfo.issuer?.keys_url === PRODUCTION_KEYS_URL;
+  // The dataset demo advertises the published CDR test-vector keys, not the production preview keys.
+  const advertisedKeys = v.cdrInfo.issuer?.keys_url;
+  const keysOk = advertisedKeys === DEMO_VECTOR_KEYS_URL;
   const recordUrlOk = /^https:\/\/certifieddata\.io\//.test(v.cdrInfo.record_url ?? "");
-  add(check("challenge.production_keys", "The advertised record names CertifiedData's production signing keys", keysOk && recordUrlOk ? "pass" : "fail",
-    keysOk ? (recordUrlOk ? PRODUCTION_KEYS_URL : "record_url is not on certifieddata.io") : "issuer keys_url " + (v.cdrInfo.issuer?.keys_url ?? "missing")));
+  add(check("challenge.demo_keys", "The dataset demo's advertised record names the published CDR test-vector keys", keysOk && recordUrlOk ? "pass" : "fail",
+    keysOk ? (recordUrlOk ? DEMO_VECTOR_KEYS_URL : "record_url is not on certifieddata.io") : "issuer keys_url " + (advertisedKeys ?? "missing")));
   if (keysOk && recordUrlOk) {
     try {
-      [keys, advertised] = await Promise.all([fetchJson(PRODUCTION_KEYS_URL), fetchJson(v.cdrInfo.record_url)]);
+      [keys, advertised] = await Promise.all([fetchJson(DEMO_VECTOR_KEYS_URL), fetchJson(v.cdrInfo.record_url)]);
     } catch (e) { add(check("inputs.fetch", "Fetch the issuer keys and advertised record", "fail", e.message)); }
   }
 }
@@ -92,6 +105,8 @@ if (!wantPaid) {
       ? "RIG_MODE=dry_run (permanent default for scheduled runs; $0.00 spent)"
       : "dry run: no payer wallet configured";
   add(skipPaid(why));
+} else if (checks.some((c) => c.id === "preview.hold")) {
+  add(skipPaid("not paid: the $0.05 catalog previews are on hold, and the dataset demo is checked unpaid only"));
 } else if (!v.requirement) {
   add(skipPaid("not paid: the challenge failed validation, so nothing was signed"));
 } else if (!expectedPayTo) {
@@ -168,8 +183,9 @@ if (!wantPaid) {
   }
 }
 
+
 // Security probes (including #685 anti-enumeration probes) and conformance (no payment, throwaway unfunded key)
-if (env.RIG_NO_PROBES !== "1" && ch?.paymentRequired) add(await runProbes(ch.paymentRequired, { realHeader, path: product.path, otherProductPath: otherProduct.path }));
+if (env.RIG_NO_PROBES !== "1" && ch?.paymentRequired) add(await runProbes(ch.paymentRequired, { realHeader, path: DATASET_PATH, otherProductPath: otherProduct.path, heldPreview: true }));
 add(runConformance());
 
 // Synthetic sample datasets: regenerated from the seed, must be byte-identical every run.
@@ -193,7 +209,7 @@ let result = {
   finished_at: new Date().toISOString(),
   mode: paidRan ? "paid" : "dry_run",
   funding,
-  endpoint: "GET https://api.certifieddata.io" + product.path,
+  endpoint: "GET https://api.certifieddata.io" + DATASET_PATH,
   product: { slug: product.slug, title: product.title, url: product.url },
   expected: { network: EXPECT.network, amount_atomic: EXPECT.amountAtomic, asset: EXPECT.asset, merchant: "compared against a secret; not published by the rig" },
   summary: {

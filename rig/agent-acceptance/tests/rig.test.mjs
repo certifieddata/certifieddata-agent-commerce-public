@@ -302,3 +302,48 @@ test("publishRun reports funded and unfunded runs separately without breaking th
   assert.ok(csv.includes(",funded"));
   assert.equal(summarizeRuns(log.runs).counts.funded, 1);
 });
+
+import { validateHeldPreview } from "../lib/challenge.mjs";
+
+test("a held preview passes only on 503 preview_on_hold with no payment terms", () => {
+  const held = {
+    status: 503,
+    body: { ok: false, error: "preview_on_hold", message: "This dataset preview is on hold and is not for sale." },
+    fromHeader: null,
+    paymentRequired: null,
+    paymentRequiredHeader: false,
+  };
+  const row = validateHeldPreview(held, "synthetic-call-leads-dataset-v1");
+  assert.equal(row.status, "pass");
+  assert.match(row.detail, /no payment terms/);
+});
+
+test("a 402 from a held preview is a failure, even without parsed terms", () => {
+  const sold = { status: 402, body: { error: "payment_required" }, fromHeader: null, paymentRequired: null, paymentRequiredHeader: false };
+  const row = validateHeldPreview(sold, "synthetic-login-risk-dataset-v1");
+  assert.equal(row.status, "fail");
+  assert.match(row.detail, /HTTP 402/);
+});
+
+test("a held preview that still carries payment terms fails", () => {
+  const withHeader = {
+    status: 503,
+    body: { ok: false, error: "preview_on_hold" },
+    fromHeader: null,
+    paymentRequired: null,
+    paymentRequiredHeader: true,
+  };
+  assert.equal(validateHeldPreview(withHeader, "synthetic-sports-predictions-dataset-v1").status, "fail");
+  const withBody = {
+    status: 503,
+    body: { ok: false, error: "preview_on_hold", x402: { accepts: [{ amount: "50000" }] } },
+    paymentRequired: { accepts: [{ amount: "50000" }] },
+    paymentRequiredHeader: false,
+  };
+  assert.equal(validateHeldPreview(withBody, "synthetic-sports-predictions-dataset-v1").status, "fail");
+});
+
+test("a 503 that is not preview_on_hold fails the hold check", () => {
+  const other = { status: 503, body: { error: "unavailable" }, paymentRequired: null, paymentRequiredHeader: false };
+  assert.equal(validateHeldPreview(other, "synthetic-call-leads-dataset-v1").status, "fail");
+});
