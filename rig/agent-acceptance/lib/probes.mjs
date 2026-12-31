@@ -67,7 +67,7 @@ export async function runRedeliveryAuthProbes({ fetchImpl = fetchWithTimeout } =
   return rows;
 }
 
-export async function runProbes(paymentRequired, { realHeader, path, otherProductPath } = {}) {
+export async function runProbes(paymentRequired, { realHeader, path, otherProductPath, heldPreview = false } = {}) {
   const rows = [];
   let base;
   try { base = await unfundedProof(paymentRequired); }
@@ -94,7 +94,11 @@ export async function runProbes(paymentRequired, { realHeader, path, otherProduc
   for (const [id, name, header, targetPath, method, want] of cases) {
     try {
       const r = await send(targetPath, header, method);
-      rows.push(check(id, name, refused(r, want) ? "pass" : "fail", describe(r)));
+      // A held preview refuses a cross-product proof with 503 preview_on_hold and takes no payment.
+      // A 402 on that preview is not accepted here as the hold succeeding; the unpaid hold checks fail a 402.
+      const heldRefusal = heldPreview && (id === "probe.cross_product" || id === "probe.real_proof_cross_product")
+        && r.status === 503 && r.error === "preview_on_hold" && !r.delivered;
+      rows.push(check(id, name, heldRefusal || refused(r, want) ? "pass" : "fail", describe(r)));
     } catch (e) {
       rows.push(check(id, name, "fail", "request error " + e.message));
     }
